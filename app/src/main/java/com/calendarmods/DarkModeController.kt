@@ -45,6 +45,7 @@ internal class DarkModeController(
     fun start(style: ThemeStyle) {
         this.style = style
         started = true
+        lux = Float.NaN
         gate.reset(current)
         listen()
         rearm()

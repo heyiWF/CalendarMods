@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import java.util.Calendar
 import kotlin.math.max
 import kotlin.math.min
 
@@ -21,13 +22,14 @@ import kotlin.math.min
 internal class ScreenSaverView(context: Context) : View(context) {
     init {
         // Legacy HWUI/font atlases can drop individual display-sized glyphs (notably on
-        // Android 5 Yoga tablets). Rasterise this minute-updated view into a software layer;
+        // Android 5 Yoga tablets). Rasterise this view into a software layer;
         // keep the calendar and its animations hardware accelerated.
         if (Build.VERSION.SDK_INT <= 22) setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 
     /** Follows the page's reading, so the idle clock does not switch format under the user. */
     var hour24: Boolean = true
+    var blinkColon: Boolean = false
 
     var onDismiss: (() -> Unit)? = null
 
@@ -36,24 +38,29 @@ internal class ScreenSaverView(context: Context) : View(context) {
     private val colon = Rect()
     private val minute = Rect()
     private val mark = Rect()
+    private var cachedDate: DateRuns? = null
     private val ticker = Handler(Looper.getMainLooper())
     // View.isAttachedToWindow is API 19; the compat branch keeps its own flag.
     private var attached = false
 
-    private val tick = object : Runnable {
-        override fun run() {
-            invalidate()
-            scheduleTick()
-        }
-    }
+    private val tick = Runnable { invalidate() }
 
     override fun onDraw(canvas: Canvas) {
-        drawClock(canvas, clockFace(hour24))
-        scheduleTick()
+        val calendar = Calendar.getInstance()
+        val now = calendar.timeInMillis
+        ticker.removeCallbacks(tick)
+        if (attached && windowVisibility == VISIBLE && isShown) {
+            ticker.postDelayed(tick, millisUntilClockTick(blinkColon, now))
+        }
+        val today = PlainDate(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH))
+        drawClock(canvas, clockFace(hour24, calendar), ScreenSaver.dateLine(today),
+            clockColonVisible(blinkColon, now))
     }
 
     internal fun drawClock(canvas: Canvas, face: ClockFace,
-        date: ScreenSaver.DateLine = ScreenSaver.dateLine(SystemCalendarClock.now().localDate())) {
+        date: ScreenSaver.DateLine = ScreenSaver.dateLine(SystemCalendarClock.now().localDate()),
+        colonVisible: Boolean = true) {
         canvas.drawColor(Color.BLACK)
         paint.reset()
         paint.isAntiAlias = true
@@ -74,11 +81,14 @@ internal class ScreenSaverView(context: Context) : View(context) {
             measure(period, REFERENCE * MARK, Plate.supporting, mark)
         }
         val gap = REFERENCE * GAP
-        val line = dateRuns(date)
+        val line = cachedDate?.takeIf { it.date == date } ?: dateRuns(date).also { cachedDate = it }
+        val readingInkWidth = hourWidth + colonWidth + minute.right - digits.left
+        // A one-digit 12-hour reading can be narrower than a two-digit month and day.
+        val dateScale = min(1f, readingInkWidth / line.minWidth)
 
         val blockWidth = max(readingWidth, markWidth).coerceAtLeast(1f)
         val blockHeight = (if (period.isEmpty()) 0f else mark.height() + gap) +
-            digits.height() + gap + line.height
+            digits.height() + gap + line.height * dateScale
         val fit = min(width / blockWidth, height / blockHeight.coerceAtLeast(1f)) * FILL
 
         // The block — mark, reading, date — is centred; the mark sits on the reading's left shoulder.
@@ -97,13 +107,16 @@ internal class ScreenSaverView(context: Context) : View(context) {
         paint.textSize = REFERENCE * fit
         paint.typeface = Plate.numerals
         canvas.drawText(face.hour, left, baseline, paint)
-        paint.typeface = Plate.supporting
-        canvas.drawText(COLON, left + hourWidth * fit, baseline + lift * fit, paint)
+        if (colonVisible) {
+            paint.typeface = Plate.supporting
+            canvas.drawText(COLON, left + hourWidth * fit, baseline + lift * fit, paint)
+        }
         paint.typeface = Plate.numerals
         canvas.drawText(face.minute, left + (hourWidth + colonWidth) * fit, baseline, paint)
         // The date prints under the reading, sharing its ink's two edges.
-        drawDate(canvas, line, left, left + (hourWidth + colonWidth + minute.right) * fit,
-            top + digits.height() * fit + gap * fit, fit)
+        val readingLeft = left + digits.left * fit
+        drawDate(canvas, line, readingLeft, readingLeft + readingInkWidth * fit,
+            top + (digits.height() + gap) * fit, fit * dateScale)
     }
 
     /**
@@ -113,17 +126,17 @@ internal class ScreenSaverView(context: Context) : View(context) {
     private fun drawDate(canvas: Canvas, line: DateRuns, left: Float, readingRight: Float,
         top: Float, fit: Float) {
         val baseline = top - line.top * fit
-        fun run(text: String, size: Float, x: Float) {
-            paint.typeface = Plate.numerals
+        fun run(text: String, size: Float, x: Float, face: Typeface = Plate.numerals, shift: Float = 0f) {
+            paint.typeface = face
             paint.textSize = size * fit
-            canvas.drawText(text, x, baseline, paint)
+            canvas.drawText(text, x, baseline + shift * fit, paint)
         }
-        var cursor = left + (digits.left - line.start) * fit
-        run(line.date.month, line.size, cursor)
+        var cursor = left - line.start * fit
+        run(line.date.month, line.digitSize, cursor, Plate.dateNumerals, line.digitShift)
         cursor += (line.month + line.gap) * fit
         run(MONTH, line.unitSize, cursor)
         cursor += (line.monthUnit + line.gap) * fit
-        run(line.date.day, line.size, cursor)
+        run(line.date.day, line.digitSize, cursor, Plate.dateNumerals, line.digitShift)
         cursor += (line.day + line.gap) * fit
         run(DAY, line.unitSize, cursor)
         run(line.date.weekday, line.size, readingRight - line.weekRight * fit)
@@ -133,11 +146,13 @@ internal class ScreenSaverView(context: Context) : View(context) {
     private class DateRuns(
         val date: ScreenSaver.DateLine,
         val size: Float,
+        val digitSize: Float,
+        val digitShift: Float,
         val unitSize: Float,
         val month: Float,
         val monthUnit: Float,
         val day: Float,
-        val dayUnit: Float,
+        val minWidth: Float,
         val gap: Float,
         /** Ink left of the month numerals and ink right of the weekday, the line's two anchors. */
         val start: Float,
@@ -147,32 +162,33 @@ internal class ScreenSaverView(context: Context) : View(context) {
     )
 
     /**
-     * Runs of the date line: the numbers and the weekday at one size, 月 / 日 smaller so they read
-     * as marks. All ten digits and the seven weekday characters are measured for the ink box the
-     * line is placed by, so the block keeps one height whatever day the screen lands on.
+     * Match the theme's numeral ink height to the weekday family. Measuring the full weekday
+     * set keeps the numerals steady even on Monday, when 一 is just a horizontal stroke.
      */
     private fun dateRuns(date: ScreenSaver.DateLine): DateRuns {
         val size = REFERENCE * DATE
+        val digitSize = size * Plate.cjkFit
         val unitSize = size * DATE_MINOR
         val monthInk = Rect()
-        val month = measure(date.month, size, Plate.numerals, monthInk)
+        val month = measure(date.month, digitSize, Plate.dateNumerals, monthInk)
         val weekInk = Rect()
         measure(date.weekday, size, Plate.numerals, weekInk)
         val digitInk = Rect()
         val weekdaysInk = Rect()
-        measure(DIGITS, size, Plate.numerals, digitInk)
+        measure(DIGITS, digitSize, Plate.dateNumerals, digitInk)
         measure(WEEKDAYS, size, Plate.numerals, weekdaysInk)
-        val top = min(digitInk.top, weekdaysInk.top).toFloat()
-        return DateRuns(date, size, unitSize,
-            month = month,
-            monthUnit = advance(MONTH, unitSize, Plate.numerals),
-            day = advance(date.day, size, Plate.numerals),
-            dayUnit = advance(DAY, unitSize, Plate.numerals),
-            gap = size * DATE_GAP,
+        val digitShift = (weekdaysInk.top + weekdaysInk.bottom - digitInk.top - digitInk.bottom) / 2f
+        val top = min(digitInk.top + digitShift, weekdaysInk.top.toFloat())
+        val monthUnit = advance(MONTH, unitSize, Plate.numerals)
+        val day = advance(date.day, digitSize, Plate.dateNumerals)
+        val gap = size * DATE_GAP
+        val minWidth = month + monthUnit + day + advance(DAY, unitSize, Plate.numerals) +
+            gap * 4f + weekInk.width() - monthInk.left
+        return DateRuns(date, size, digitSize, digitShift, unitSize, month, monthUnit, day, minWidth, gap,
             start = monthInk.left.toFloat(),
             weekRight = weekInk.right.toFloat(),
             top = top,
-            height = max(digitInk.bottom, weekdaysInk.bottom) - top,
+            height = max(digitInk.bottom + digitShift, weekdaysInk.bottom.toFloat()) - top,
         )
     }
 
@@ -191,14 +207,6 @@ internal class ScreenSaverView(context: Context) : View(context) {
         return paint.measureText(text)
     }
 
-    /** The reading changes on the minute; nothing before then can alter the screen. */
-    private fun scheduleTick() {
-        if (!attached || windowVisibility != VISIBLE) return
-        ticker.removeCallbacks(tick)
-        val untilMinute = 60_000L - System.currentTimeMillis() % 60_000L
-        ticker.postDelayed(tick, untilMinute.coerceAtLeast(16L))
-    }
-
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             performClick()
@@ -212,7 +220,6 @@ internal class ScreenSaverView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached = true
-        scheduleTick()
     }
 
     override fun onDetachedFromWindow() {
@@ -223,10 +230,9 @@ internal class ScreenSaverView(context: Context) : View(context) {
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) {
-            invalidate()
-            scheduleTick()
-        } else ticker.removeCallbacks(tick)
+        if (attached) {
+            if (visibility == VISIBLE) invalidate() else ticker.removeCallbacks(tick)
+        }
     }
 
     private companion object {

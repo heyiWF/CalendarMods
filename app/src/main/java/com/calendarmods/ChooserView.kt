@@ -30,7 +30,7 @@ internal class ChooserView(context: Context) : View(context) {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val pending = mutableSetOf<String>()
+    private val pending = mutableSetOf<PreviewCache.Key>()
 
     private val styleButton = RectF()
     private var insetTop = 0
@@ -38,14 +38,11 @@ internal class ChooserView(context: Context) : View(context) {
 
     private var downX = 0f
     private var downY = 0f
+    private var possibleTap = false
 
     private val ticker = Handler(Looper.getMainLooper())
-    private val tick = object : Runnable {
-        override fun run() {
-            invalidate()
-            scheduleTick()
-        }
-    }
+    private var attached = false
+    private val tick = Runnable { invalidate() }
 
     private fun dp(value: Float) = value * density
 
@@ -83,6 +80,13 @@ internal class ChooserView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val theme = theme ?: return
         val data = data ?: return
+        val calendar = java.util.Calendar.getInstance()
+        val face = clockFace(style.hour24, calendar)
+        val colonVisible = clockColonVisible(style.blinkColon, calendar.timeInMillis)
+        ticker.removeCallbacks(tick)
+        if (attached && isShown && windowVisibility == VISIBLE) {
+            ticker.postDelayed(tick, millisUntilClockTick(style.blinkColon, calendar.timeInMillis))
+        }
         val scheme = theme.scheme(dark)
         canvas.drawColor(scheme.backdrop.toInt())
         val foreground = scheme.chrome.toInt()
@@ -93,18 +97,27 @@ internal class ChooserView(context: Context) : View(context) {
         paint.color = if (dark) 0x66000000 else 0x1F000000
         canvas.drawRect(rect.left + dp(2f), rect.top + dp(4f), rect.right + dp(2f), rect.bottom + dp(4f), paint)
 
-        drawPreview(canvas, theme, data, rect)
-        drawChrome(canvas, foreground, rect)
+        drawPreview(canvas, theme, data, rect, face, colonVisible)
+        drawChrome(canvas, foreground, rect, face, colonVisible)
     }
 
-    private fun drawChrome(canvas: Canvas, foreground: Int, preview: RectF) {
+    private fun drawChrome(canvas: Canvas, foreground: Int, preview: RectF, face: ClockFace, colonVisible: Boolean) {
         paint.reset(); paint.isAntiAlias = true
         paint.color = foreground
         paint.textSize = dp(10f)
         paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
         canvas.drawText("CALENDARMODS", dp(24f), insetTop + dp(28f), paint)
-        val stamp = clockFace(style.hour24).text
-        canvas.drawText(stamp, width - dp(24f) - paint.measureText(stamp), insetTop + dp(28f), paint)
+        val stamp = face.text
+        val left = width - dp(24f) - paint.measureText(stamp)
+        val baseline = insetTop + dp(28f)
+        if (colonVisible) {
+            canvas.drawText(stamp, left, baseline, paint)
+        } else {
+            val colon = stamp.indexOf(':')
+            canvas.drawText(stamp, 0, colon, left, baseline, paint)
+            canvas.drawText(stamp, colon + 1, stamp.length,
+                left + paint.measureText(stamp, 0, colon + 1), baseline, paint)
+        }
 
         val footerTop = height - insetBottom - footerHeight
         val title = theme?.title.orEmpty()
@@ -129,34 +142,43 @@ internal class ChooserView(context: Context) : View(context) {
         canvas.drawText(hint, (width - paint.measureText(hint)) / 2f, height - insetBottom - dp(28f), paint)
     }
 
-    private fun drawPreview(canvas: Canvas, theme: CalendarTheme, data: CalendarData, rect: RectF) {
+    private fun drawPreview(canvas: Canvas, theme: CalendarTheme, data: CalendarData, rect: RectF,
+        face: ClockFace, colonVisible: Boolean) {
         val w = rect.width().toInt()
         val h = rect.height().toInt()
         if (w <= 0 || h <= 0) return
         val scale = min(1f, PREVIEW_EDGE / maxOf(rect.width(), rect.height()))
         val bw = (w * scale).toInt().coerceAtLeast(1)
         val bh = (h * scale).toInt().coerceAtLeast(1)
-        val key = PreviewCache.key(theme, data, style, dark, bw, bh)
-        val bitmap = PreviewCache.get(key)
-        if (bitmap != null) {
-            canvas.drawBitmap(bitmap, null, rect, bitmapPaint)
+        val key = PreviewCache.Key(theme, data.today, style.fontScale, dark, face, bw, bh)
+        val preview = PreviewCache.get(key)
+        if (preview != null) {
+            canvas.drawBitmap(preview.bitmap, null, rect, bitmapPaint)
+            if (!colonVisible) {
+                val checkpoint = canvas.save()
+                canvas.translate(rect.left, rect.top)
+                canvas.scale(rect.width() / bw, rect.height() / bh)
+                paint.color = theme.scheme(dark).paper.toInt()
+                canvas.drawRect(preview.colonSlot, paint)
+                canvas.restoreToCount(checkpoint)
+            }
         } else {
             paint.reset(); paint.isAntiAlias = true; paint.color = theme.scheme(dark).paper.toInt()
             canvas.drawRect(rect, paint)
-            requestPreview(key, theme, data, bw, bh)
+            requestPreview(key, data)
         }
     }
 
-    private fun requestPreview(key: String, theme: CalendarTheme, data: CalendarData, w: Int, h: Int) {
+    private fun requestPreview(key: PreviewCache.Key, data: CalendarData) {
         if (!pending.add(key)) return
-        val requestedStyle = style
-        val requestedDark = dark
         Ui.io {
             try {
-                PreviewCache.render(context.applicationContext, key, theme, data, requestedStyle,
-                    requestedDark, w, h)
+                PreviewCache.render(key, data)
             } finally {
-                Ui.post { pending.remove(key); invalidate() }
+                Ui.post {
+                    pending.remove(key)
+                    if (PreviewCache.get(key) != null) invalidate()
+                }
             }
         }
     }
@@ -166,12 +188,17 @@ internal class ChooserView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
+                possibleTap = true
             }
+            MotionEvent.ACTION_MOVE -> if (abs(event.x - downX) > touchSlop ||
+                abs(event.y - downY) > touchSlop) possibleTap = false
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> possibleTap = false
             MotionEvent.ACTION_UP -> {
-                if (abs(event.x - downX) <= touchSlop && abs(event.y - downY) <= touchSlop) {
+                if (possibleTap && abs(event.x - downX) <= touchSlop && abs(event.y - downY) <= touchSlop) {
                     performClick()
                     handleTap(event.x, event.y)
                 }
+                possibleTap = false
             }
         }
         return true
@@ -186,18 +213,27 @@ internal class ChooserView(context: Context) : View(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        scheduleTick()
+        attached = true
     }
 
     override fun onDetachedFromWindow() {
+        attached = false
         ticker.removeCallbacks(tick)
         super.onDetachedFromWindow()
     }
 
-    /** The preview prints the clock, so it wakes once a minute even without a touch. */
-    private fun scheduleTick() {
-        ticker.removeCallbacks(tick)
-        ticker.postDelayed(tick, 60_000L - System.currentTimeMillis() % 60_000L + 16L)
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (attached) {
+            if (isShown) invalidate() else ticker.removeCallbacks(tick)
+        }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (attached) {
+            if (visibility == VISIBLE) invalidate() else ticker.removeCallbacks(tick)
+        }
     }
 
     private companion object {

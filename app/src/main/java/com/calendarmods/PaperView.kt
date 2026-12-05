@@ -58,6 +58,7 @@ internal class PaperView(context: Context) : View(context) {
     var onMonthTurnStarted: (() -> Unit)? = null
 
     private var face: ClockFace = clockFace(true)
+    private var faceMinute = Long.MIN_VALUE
     private var outgoing: Bitmap? = null
     private var animating = false
     private var animStarted = 0L
@@ -91,20 +92,19 @@ internal class PaperView(context: Context) : View(context) {
     private var gridHeaderH = 0f
     private var gridPrinted = false
 
-    // The clock ticks on the minute and the month grid slides every few seconds; both only need a
-    // redraw when the visible content can actually change.
+    // A wall-clock boundary or a moving grid label can request the next frame.
     private val ticker = Handler(Looper.getMainLooper())
     private var attached = false
     private var labelDelay = Long.MAX_VALUE
     // The uptimeMillis the last frame was drawn at; scheduling from the same clock as the draw
     // keeps the settle frame from being skipped when a slow draw straddles a transition wrap.
     private var frameNow = 0L
-    private val tick = object : Runnable {
-        override fun run() {
-            if (!attached) return
-            face = clockFace(style.hour24)
-            invalidate()
-        }
+    private var clockDelay = 60_000L
+    private val tick = Runnable { invalidate() }
+
+    fun refreshClock() {
+        faceMinute = Long.MIN_VALUE
+        invalidate()
     }
 
     fun setPage(theme: CalendarTheme, data: CalendarData, style: ThemeStyle, animate: Boolean,
@@ -123,8 +123,7 @@ internal class PaperView(context: Context) : View(context) {
         this.style = style
         this.dark = dark
         gridPrinted = false
-        face = clockFace(style.hour24)
-        invalidate()
+        refreshClock()
     }
 
     /**
@@ -182,13 +181,21 @@ internal class PaperView(context: Context) : View(context) {
         val unit = if (wide) minOf(w / 640f, h / 360f) else minOf(w / 360f, h / 600f)
         val now = SystemClock.uptimeMillis()
         frameNow = now
+        val wallTime = System.currentTimeMillis()
+        val minute = CompatMath.floorDiv(wallTime, 60_000L)
+        if (faceMinute != minute) {
+            face = clockFace(style.hour24, java.util.Calendar.getInstance().apply { timeInMillis = wallTime })
+            faceMinute = minute
+        }
+        clockDelay = millisUntilClockTick(style.blinkColon, wallTime)
+        val motion = MotionSettings.enabled(context)
         val page = DailyPage(theme.scheme(dark), data, face, wide, w / unit, h / unit,
-            MotionSettings.enabled(context), now, style.fontScale)
+            motion, now, style.fontScale, clockColonVisible(style.blinkColon, wallTime))
         canvas.save()
         canvas.scale(unit, unit)
         page.draw(canvas)
         canvas.restore()
-        labelDelay = min(labelDelay, page.labelDelay)
+        if (motion) labelDelay = minOf(labelDelay, DailyPage.frameDelay(now), page.labelDelay)
         if (record) recordGrid(page.gridSpan, unit)
     }
 
@@ -367,7 +374,6 @@ internal class PaperView(context: Context) : View(context) {
         gridPrinted = false
         if (commit) {
             data = target
-            face = clockFace(style.hour24)
             invalidate()
             onMonthSettled?.invoke(target.today)
         } else {
@@ -515,7 +521,7 @@ internal class PaperView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached = true
-        scheduleTick()
+        refreshClock()
     }
 
     override fun onDetachedFromWindow() {
@@ -530,38 +536,26 @@ internal class PaperView(context: Context) : View(context) {
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) scheduleTick() else stopTicker()
+        if (attached) {
+            if (visibility == VISIBLE) refreshClock() else stopTicker()
+        }
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
         if (!attached) return
-        if (isShown) {
-            face = clockFace(style.hour24)
-            invalidate()
-            scheduleTick()
-        } else stopTicker()
+        if (isShown) refreshClock() else stopTicker()
     }
 
     private fun stopTicker() {
         ticker.removeCallbacks(tick)
     }
 
-    /**
-     * Wake on the next clock minute, the next label transition or the next step of a walking
-     * label, whichever comes first.
-     */
+    /** Both deadlines start on the frame we actually drew, including on slow legacy devices. */
     private fun scheduleTick() {
         if (!attached || windowVisibility != VISIBLE || !isShown) return
         ticker.removeCallbacks(tick)
-        // The clock follows the wall clock, the label slide follows the monotonic timer.
-        val untilMinute = 60_000L - System.currentTimeMillis() % 60_000L
-        // frameDelay reads the drawn frame's timestamp, not a fresh one: a fresh read can wrap a
-        // transition and delay the next redraw by seconds, freezing the incoming label low.
-        val frame = if (MotionSettings.enabled(context)) {
-            minOf(DailyPage.frameDelay(frameNow), labelDelay)
-        } else Long.MAX_VALUE
-        ticker.postDelayed(tick, minOf(untilMinute, frame).coerceAtLeast(16L))
+        ticker.postAtTime(tick, frameNow + minOf(clockDelay, labelDelay))
     }
 
     private companion object {

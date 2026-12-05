@@ -119,6 +119,9 @@ internal class StyleSheetDialog(
         toggle("24小时制", "关闭后读作上午9:05", { style.hour24 }) {
             apply(style.copy(hour24 = it))
         }
+        toggle("时钟冒号闪烁", "主题和屏保的时钟冒号每秒交替显示和隐藏", { style.blinkColon }) {
+            apply(style.copy(blinkColon = it))
+        }
         darkSection()
         divider()
         toggle("翻页动画", "关闭后日期直接切换", { style.pageAnimation }) {

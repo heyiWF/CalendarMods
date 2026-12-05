@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import java.util.Calendar
-import java.util.Locale
 import java.util.TimeZone
 
 /** A wall-clock reading captured with the zone that produced it. */
@@ -42,19 +41,27 @@ internal data class ClockFace(val period: String, val hour: String, val minute: 
  * 上午 / 下午 in front and no leading zero on the hour (上午9:05, 下午12:30).
  */
 internal fun formatClock(hour24: Boolean, hourOfDay: Int, minute: Int): ClockFace {
-    val minutes = String.format(Locale.US, "%02d", minute.coerceIn(0, 59))
-    if (hour24) {
-        return ClockFace("", String.format(Locale.US, "%02d", hourOfDay.coerceIn(0, 23)), minutes)
-    }
+    fun twoDigits(value: Int) = if (value < 10) "0$value" else value.toString()
+    val minutes = twoDigits(minute.coerceIn(0, 59))
     val hour = hourOfDay.coerceIn(0, 23)
+    if (hour24) {
+        return ClockFace("", twoDigits(hour), minutes)
+    }
     val period = if (hour < 12) "上午" else "下午"
     val twelve = (hour % 12).let { if (it == 0) 12 else it }
     return ClockFace(period, twelve.toString(), minutes)
 }
 
-internal fun clockFace(hour24: Boolean): ClockFace {
-    val calendar = Calendar.getInstance()
+internal fun clockFace(hour24: Boolean, calendar: Calendar = Calendar.getInstance()): ClockFace {
     return formatClock(hour24, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE))
+}
+
+internal fun clockColonVisible(blink: Boolean, millis: Long): Boolean =
+    !blink || CompatMath.floorMod(millis, 2_000L) < 1_000L
+
+internal fun millisUntilClockTick(blink: Boolean, millis: Long): Long {
+    val period = if (blink) 1_000L else 60_000L
+    return period - CompatMath.floorMod(millis, period)
 }
 
 /** DST-aware: the next local midnight is not always 24 hours away. */

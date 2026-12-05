@@ -44,6 +44,18 @@ class CalendarClockTest {
         assertEquals("23:59", formatClock(true, 23, 59).text)
     }
 
+    @Test fun colonTracksWallSecondsAcrossAMinuteBoundary() {
+        for ((millis, visible) in listOf(58_999L to true, 59_000L to false, 59_999L to false,
+            60_000L to true, 61_000L to false)) {
+            assertEquals(visible, clockColonVisible(true, millis))
+            assertEquals(true, clockColonVisible(false, millis))
+        }
+        assertEquals(1L, millisUntilClockTick(true, 59_999L))
+        assertEquals(1_000L, millisUntilClockTick(true, 60_000L))
+        assertEquals(60_000L, millisUntilClockTick(false, 60_000L))
+        assertEquals(59_500L, millisUntilClockTick(false, 60_500L))
+    }
+
     @Test fun twelveHourReadingPrintsTheMarkAndDropsTheLeadingZero() {
         assertEquals("上午9:05", formatClock(false, 9, 5).text)
         assertEquals("上午12:05", formatClock(false, 0, 5).text)

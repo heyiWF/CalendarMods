@@ -31,6 +31,24 @@ internal fun Instrumentation.verifyHistoryRegressions(host: MainActivity, checks
         send(MotionEvent.ACTION_DOWN, 300f, 50f)
         send(MotionEvent.ACTION_UP, 50f, 50f)
         check(swipes == 1 && exits == 0)
+
+        val chooser = ChooserView(host)
+        chooser.layout(0, 0, 1080, 1920)
+        var selected = 0
+        chooser.onSelect = { selected++ }
+        fun previewTouch(action: Int, y: Float) {
+            val now = SystemClock.uptimeMillis()
+            val event = MotionEvent.obtain(now, now, action, 540f, y, 0)
+            chooser.onTouchEvent(event)
+            event.recycle()
+        }
+        previewTouch(MotionEvent.ACTION_DOWN, 800f)
+        previewTouch(MotionEvent.ACTION_MOVE, 1000f)
+        previewTouch(MotionEvent.ACTION_UP, 800f)
+        check(selected == 0) { "Dragging back to the starting point selected the preview" }
+        previewTouch(MotionEvent.ACTION_DOWN, 800f)
+        previewTouch(MotionEvent.ACTION_UP, 800f)
+        check(selected == 1)
     }
     checks += "moved/cancelled gestures never trigger a tap or fullscreen exit"
 

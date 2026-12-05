@@ -170,6 +170,9 @@ internal class Plate(val canvas: Canvas, val ink: Int) {
     }
 
     companion object {
+        /** The date face, including the existing fallback on systems without a condensed family. */
+        val dateNumerals: Typeface get() = condensedFace
+
         /** The heavy numeral face, for marks printed outside a page — the idle clock. */
         val numerals: Typeface get() = numeralFace
 

@@ -2,7 +2,9 @@ package com.calendarmods
 
 import com.tyme.solar.SolarDay
 
-data class CalendarCell(val date: PlainDate, val inMonth: Boolean, val lunar: String, val festivals: List<String>)
+data class CalendarCell(val date: PlainDate, val inMonth: Boolean, val lunar: String, val festivals: List<String>) {
+    internal val labels = if (festivals.isEmpty()) listOf(lunar) else (listOf(lunar) + festivals).distinct()
+}
 
 data class CalendarData(
     val today: PlainDate,

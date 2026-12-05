@@ -142,6 +142,8 @@ class MainActivity : Activity() {
     private var dateRequest = 0
 
     private fun onNewDate(event: CalendarDateEvent) {
+        // Time-zone changes can change the hour while the same browsed page stays on screen.
+        paper.refreshClock()
         val request = ++dateRequest
         Ui.io {
             val calendar = CalendarData.create(event.date)
@@ -361,6 +363,7 @@ class MainActivity : Activity() {
         if (!resumed || touching || screenSaver != null || !ScreenSaver.armed(immersive, style.screensaver)) return
         val view = ScreenSaverView(this).apply {
             hour24 = style.hour24
+            blinkColon = style.blinkColon
             onDismiss = { dismissScreensaver() }
         }
         root.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -555,6 +558,7 @@ class MainActivity : Activity() {
         val previousScale = paper.scaleX
         val previousAlpha = paper.alpha
         screenAnimation?.cancel()
+        if (!entering) chooser.visibility = View.VISIBLE
         paper.pivotX = root.width / 2f
         paper.pivotY = root.height / 2f
         val start = if (reversing) previousScale else if (entering) .86f else 1f
@@ -562,7 +566,7 @@ class MainActivity : Activity() {
         val end = if (entering) 1f else .86f
         if (!MotionSettings.enabled(this)) {
             paper.scaleX = 1f; paper.scaleY = 1f; paper.alpha = 1f
-            if (!entering) root.removeView(paper)
+            if (entering) chooser.visibility = View.INVISIBLE else root.removeView(paper)
             return
         }
         screenAnimation = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
@@ -579,7 +583,7 @@ class MainActivity : Activity() {
                 override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
                 override fun onAnimationEnd(animation: android.animation.Animator) {
                     if (cancelled) return
-                    if (!immersive) root.removeView(paper)
+                    if (immersive) chooser.visibility = View.INVISIBLE else root.removeView(paper)
                     paper.scaleX = 1f; paper.scaleY = 1f; paper.alpha = 1f
                 }
             })

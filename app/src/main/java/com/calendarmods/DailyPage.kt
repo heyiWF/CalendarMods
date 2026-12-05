@@ -24,6 +24,8 @@ internal class DailyPage(
     private val motion: Boolean,
     private val now: Long,
     private val userScale: Float = 1f,
+    private val colonVisible: Boolean = true,
+    private val colonSlot: RectF? = null,
 ) {
     private val ink = scheme.ink.toInt()
     private val paper = scheme.paper.toInt()
@@ -258,11 +260,17 @@ internal class DailyPage(
         }
         cursor += p.textAt(face.hour, cursor, baseline, size, ink, p.heavy, tracking) + tracking
         val mark = ":"
-        val digits = p.inkBounds(face.hour, size, p.heavy)
-        val center = (digits.top + digits.bottom) / 2f
-        val colon = p.inkBounds(mark, size, p.bold)
-        val markBaseline = baseline + center - (colon.top + colon.bottom) / 2f
-        cursor += p.textAt(mark, cursor, markBaseline, size, ink, p.bold) + tracking
+        val markWidth = if (colonVisible) {
+            val digits = p.inkBounds(face.hour, size, p.heavy)
+            val center = (digits.top + digits.bottom) / 2f
+            val colon = p.inkBounds(mark, size, p.bold)
+            val markBaseline = baseline + center - (colon.top + colon.bottom) / 2f
+            val advance = p.textAt(mark, cursor, markBaseline, size, ink, p.bold)
+            // The cached preview can cover this slot without reprinting the page every second.
+            colonSlot?.set(cursor, markBaseline + colon.top - 2f, cursor + advance, markBaseline + colon.bottom + 2f)
+            advance
+        } else p.advance(mark, size, p.bold)
+        cursor += markWidth + tracking
         p.textAt(face.minute, cursor, baseline, size, ink, p.heavy, tracking)
     }
 
@@ -438,8 +446,7 @@ internal class DailyPage(
                         else -> ink
                     },
                     bold = true, typeface = p.heavy)
-                val fields = (listOf(cell.lunar) + cell.festivals).distinct()
-                rotateLabel(p, fields, left, rowTop + numberH + 1f, cellW, labelH,
+                rotateLabel(p, cell.labels, left, rowTop + numberH + 1f, cellW, labelH,
                     layout.labelSize, if (cell.inMonth) ink else Plate.withAlpha(ink, .26f))
             }
         }

@@ -1,8 +1,8 @@
 package com.calendarmods
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -31,39 +31,41 @@ internal object Ui {
 
 /** Bitmap cache for chooser previews; a full page redraw is too slow per frame. */
 internal object PreviewCache {
+    data class Key(val theme: CalendarTheme, val date: PlainDate, val fontScale: Float,
+        val dark: Boolean, val face: ClockFace, val width: Int, val height: Int)
+    class Preview(val bitmap: Bitmap, val colonSlot: RectF)
+
     private val MAX_BYTES = minOf(24 * 1024 * 1024L, Runtime.getRuntime().maxMemory() / 8).toInt()
-    private val cache = object : LruCache<String, Bitmap>(MAX_BYTES) {
-        override fun sizeOf(key: String, value: Bitmap) = value.rowBytes * value.height
+    private val cache = object : LruCache<Key, Preview>(MAX_BYTES) {
+        override fun sizeOf(key: Key, value: Preview) = value.bitmap.rowBytes * value.bitmap.height
     }
 
-    fun key(theme: CalendarTheme, data: CalendarData, style: ThemeStyle, dark: Boolean,
-        width: Int, height: Int): String =
-        "${theme.id}|${data.today}|${style.hashCode()}|$dark|${clockFace(style.hour24).text}|$width|$height"
+    fun get(key: Key): Preview? = cache.get(key)
 
-    fun get(key: String): Bitmap? = cache.get(key)
-
-    fun render(context: Context, key: String, theme: CalendarTheme, data: CalendarData,
-        style: ThemeStyle, dark: Boolean, width: Int, height: Int): Bitmap? {
-        cache.get(key)?.let { return it }
-        if (width <= 0 || height <= 0) return null
+    fun render(key: Key, data: CalendarData) {
+        if (cache.get(key) != null) return
+        val width = key.width
+        val height = key.height
         val bitmap = try {
             Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         } catch (_: OutOfMemoryError) {
-            return null
+            return
         }
         val canvas = Canvas(bitmap)
         val wide = width > height
         val unit = if (wide) minOf(width / 640f, height / 360f) else minOf(width / 360f, height / 600f)
         // Previews print one settled frame: no rotation and no midnight animation.
-        val page = DailyPage(theme.scheme(dark), data, clockFace(style.hour24), wide, width / unit,
+        val colonSlot = RectF()
+        val page = DailyPage(key.theme.scheme(key.dark), data, key.face, wide, width / unit,
             height / unit,
-            motion = false, now = 0L, userScale = style.fontScale)
+            motion = false, now = 0L, userScale = key.fontScale, colonSlot = colonSlot)
         canvas.save()
         canvas.scale(unit, unit)
         page.draw(canvas)
         canvas.restore()
-        cache.put(key, bitmap)
-        return bitmap
+        colonSlot.set(colonSlot.left * unit, colonSlot.top * unit,
+            colonSlot.right * unit, colonSlot.bottom * unit)
+        cache.put(key, Preview(bitmap, colonSlot))
     }
 
     fun clear() = cache.evictAll()

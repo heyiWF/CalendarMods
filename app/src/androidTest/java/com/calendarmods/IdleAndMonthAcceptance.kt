@@ -4,6 +4,7 @@ import android.app.Instrumentation
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -80,6 +81,9 @@ internal fun Instrumentation.verifyIdleAndMonth(host: MainActivity, checks: Muta
             }
             checks += "large clocks retain all four digits and colon in portrait/landscape with margins"
 
+            verifyClockInk(saver)
+            checks += "blinking removes only the two dots and date numerals match weekday ink"
+
             val page = PaperView(host)
             val date = PlainDate.of(2026, 11, 14)
             val data = CalendarData.create(date)
@@ -146,7 +150,7 @@ internal fun Instrumentation.verifyIdleAndMonth(host: MainActivity, checks: Muta
             val oldStyle = hostField("style").get(host)
             val wasResumed = hostField("resumed").getBoolean(host)
             try {
-                hostField("style").set(host, ThemeStyle(screensaver = true, interactive = true))
+                hostField("style").set(host, ThemeStyle(screensaver = true, interactive = true, blinkColon = true))
                 call("enterImmersive")
                 hostField("resumed").setBoolean(host, false)
                 call("showScreensaver")
@@ -157,7 +161,7 @@ internal fun Instrumentation.verifyIdleAndMonth(host: MainActivity, checks: Muta
                 check(hostField("screenSaver").get(host) == null) { "Clock interrupted a held gesture" }
                 hostField("touching").setBoolean(host, false)
                 call("showScreensaver")
-                check(hostField("screenSaver").get(host) != null)
+                check((hostField("screenSaver").get(host) as ScreenSaverView).blinkColon)
                 check((hostField("paper").get(host) as View).visibility == View.INVISIBLE)
                 call("dismissScreensaver")
                 check((hostField("paper").get(host) as View).visibility == View.VISIBLE)
@@ -171,4 +175,72 @@ internal fun Instrumentation.verifyIdleAndMonth(host: MainActivity, checks: Muta
         } catch (error: Throwable) { failure = error }
     }
     failure?.let { throw it }
+}
+
+private fun verifyClockInk(saver: ScreenSaverView) {
+    val date = CalendarData.create(PlainDate.of(2026, 12, 26))
+    val line = ScreenSaver.dateLine(date.today)
+    for ((w, h) in listOf(640 to 360, 360 to 640)) {
+        saver.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val lit = IntArray(w * h)
+        val hidden = IntArray(w * h)
+        fun checkBlink(background: Int, draw: (Boolean) -> Unit) {
+            draw(true)
+            bitmap.getPixels(lit, 0, w, 0, 0, w, h)
+            draw(false)
+            bitmap.getPixels(hidden, 0, w, 0, 0, w, h)
+            var bands = 0
+            var previous = false
+            for (y in 0 until h) {
+                var changed = false
+                for (x in 0 until w) {
+                    val i = y * w + x
+                    if (lit[i] != hidden[i]) {
+                        check(hidden[i] == background) { "Blink moved ink at ($x, $y)" }
+                        changed = true
+                    }
+                }
+                if (changed && !previous) bands++
+                previous = changed
+            }
+            check(bands == 2) { "Expected the two dots of the colon, found $bands bands" }
+        }
+        try {
+            for (hour24 in listOf(false, true)) {
+                val face = formatClock(hour24, 9, 5)
+                for (dark in listOf(false, true)) {
+                    val scheme = CalendarTheme.DAILY.scheme(dark)
+                    checkBlink(scheme.paper.toInt()) { visible ->
+                        DailyPage(scheme, date, face, w > h, w.toFloat(), h.toFloat(), false, 0L,
+                            colonVisible = visible).draw(canvas)
+                    }
+                }
+                checkBlink(Color.BLACK) { visible -> saver.drawClock(canvas, face, line, visible) }
+                // Isolate the date below the gap, then compare the first numeral and last glyph.
+                fun hasInk(y: Int) = (0 until w).any { x -> hidden[y * w + x] != Color.BLACK }
+                val bottom = (h - 1 downTo 0).first { hasInk(it) }
+                val top = (bottom downTo 0).first { !hasInk(it) } + 1
+                val runs = mutableListOf<Rect>()
+                var run: Rect? = null
+                for (x in 0 until w) {
+                    val first = (top..bottom).firstOrNull { hidden[it * w + x] != Color.BLACK }
+                    if (first == null) { run = null; continue }
+                    val last = (bottom downTo first).first { hidden[it * w + x] != Color.BLACK }
+                    if (run == null) run = Rect(x, first, x + 1, last + 1).also { runs += it }
+                    else run.union(x, first, x + 1, last + 1)
+                }
+                check(runs.size == 7) { "Date runs overlap or are missing: $runs" }
+                val weekday = runs.last()
+                val tolerance = (weekday.height() / 10).coerceAtLeast(2)
+                for (digit in listOf(runs[0], runs[1], runs[3], runs[4])) {
+                    check(kotlin.math.abs(digit.top - weekday.top) <= tolerance &&
+                        kotlin.math.abs(digit.bottom - weekday.bottom) <= tolerance) {
+                        "Date numeral $digit and weekday $weekday at ${w}x$h"
+                    }
+                }
+            }
+        } finally { bitmap.recycle() }
+    }
 }

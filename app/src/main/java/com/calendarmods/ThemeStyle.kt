@@ -33,6 +33,7 @@ internal data class ThemeStyle(
     val darkFrom: Int = DEFAULT_DARK_FROM,
     /** Local hour the night window closes, 0–23. */
     val darkTo: Int = DEFAULT_DARK_TO,
+    val blinkColon: Boolean = false,
 ) {
     /**
      * Whether [hour] falls inside the night window. A window may cross midnight (19 → 7), and an
@@ -69,6 +70,7 @@ internal class ThemeStyleStore(private val context: Context) {
         faceBrightness = preferences.getBoolean("face_brightness", false),
         screensaver = preferences.getBoolean("screensaver", false),
         hour24 = preferences.getBoolean("hour24", true),
+        blinkColon = preferences.getBoolean("blink_colon", false),
         darkMode = DarkMode.fromKey(preferences.getString("dark_mode", null)),
         darkFrom = ThemeStyle.clampHour(preferences.getInt("dark_from", ThemeStyle.DEFAULT_DARK_FROM)),
         darkTo = ThemeStyle.clampHour(preferences.getInt("dark_to", ThemeStyle.DEFAULT_DARK_TO)),
@@ -82,6 +84,7 @@ internal class ThemeStyleStore(private val context: Context) {
             .putBoolean("face_brightness", style.faceBrightness)
             .putBoolean("screensaver", style.screensaver)
             .putBoolean("hour24", style.hour24)
+            .putBoolean("blink_colon", style.blinkColon)
             .putString("dark_mode", style.darkMode.name)
             .putInt("dark_from", ThemeStyle.clampHour(style.darkFrom))
             .putInt("dark_to", ThemeStyle.clampHour(style.darkTo))

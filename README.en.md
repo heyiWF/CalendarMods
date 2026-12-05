@@ -36,6 +36,7 @@ Tap the calendar for an animated fullscreen view. Status/navigation bars disappe
 The Aa style control at the preview's lower right applies and saves changes immediately:
 
 - **Size:** 85%–140%, with fitting guards keeping the page inside available space.
+- **Blink clock colon** is off by default. When enabled, the colon alternates on and off each second in the preview, fullscreen calendar and idle clock. The digits stay in place.
 - **12/24-hour time:** 24-hour by default. In 12-hour mode the smaller `上午` aligns with the digits' top and `下午` with their bottom; both use half the numeric ink height, freeing width for larger digits.
 - **Dark mode:** manual, scheduled or ambient-light driven when a sensor is available.
 - **Page animation:** enabled by default for midnight changes; disabling it changes the date directly.

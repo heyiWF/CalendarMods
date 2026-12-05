@@ -33,7 +33,9 @@ class CompatAcceptance : Instrumentation() {
                 finish(android.app.Activity.RESULT_OK, Bundle().apply { putString("stream", "PASS: " + checks.joinToString("; ")) })
                 return
             }
-            val output = File(targetContext.getExternalFilesDir(null), "acceptance").apply { mkdirs() }
+            val external = targetContext.getExternalFilesDir(null)?.let { File(it, "acceptance") }
+            val output = external?.takeIf { (it.isDirectory || it.mkdirs()) && it.canWrite() }
+                ?: File(targetContext.filesDir, "acceptance").apply { check(isDirectory || mkdirs()) }
             val data = CalendarData.create(PlainDate.of(2026, 11, 6))
             // A throwaway surface: the measuring plate only needs real font metrics.
             val probeBitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
@@ -239,6 +241,19 @@ class CompatAcceptance : Instrumentation() {
                 check(value.hour24 && hourBox.isChecked) { "The 24-hour switch did not come back" }
                 check(descendants(decor).any { it === hourLabel }) { "The 24-hour switch rebuilt its row" }
 
+                val blinkRow = labels.first { it.text.toString() == "时钟冒号闪烁" }.parent.parent as ViewGroup
+                val blinkBox = descendants(blinkRow).filterIsInstance<CheckBox>().single()
+                val styles = ThemeStyleStore(host)
+                val previous = styles.read()
+                try {
+                    check(!value.blinkColon && !blinkBox.isChecked)
+                    blinkRow.performClick()
+                    styles.save(value)
+                    check(blinkBox.isChecked && ThemeStyleStore(host).read().blinkColon)
+                    blinkBox.performClick()
+                    check(!value.blinkColon && !blinkBox.isChecked)
+                } finally { styles.save(previous) }
+
                 // Dark mode: four exclusive choices, exactly one selected, bound two ways.
                 val darkLabel = labels.first { it.text.toString() == "始终深色" }
                 val darkRow = darkLabel.parent.parent as ViewGroup
@@ -290,10 +305,18 @@ class CompatAcceptance : Instrumentation() {
             checks += "forced dark mode reaches the window and the chooser, and reverts cleanly"
             val enter = MainActivity::class.java.getDeclaredMethod("enterImmersive").apply { isAccessible = true }
             val exit = MainActivity::class.java.getDeclaredMethod("exitImmersive").apply { isAccessible = true }
-            checkedMain { enter.invoke(host) }
-            Thread.sleep(100)
             checkedMain {
-                if (MotionSettings.enabled(host)) check(page.alpha > 0f && page.alpha < 1f)
+                enter.invoke(host)
+                val motion = MotionSettings.enabled(host)
+                if (motion) {
+                    val animator = MainActivity::class.java.getDeclaredField("screenAnimation")
+                        .apply { isAccessible = true }.get(host) as android.animation.ValueAnimator
+                    animator.currentPlayTime = animator.duration / 2
+                    check(page.alpha > 0f && page.alpha < 1f)
+                }
+            }
+            waitForIdleSync()
+            checkedMain {
                 // Fullscreen owns the whole display: when the navigation bar hides, the page
                 // reaches the physical bottom instead of leaving a strip of window colour.
                 if (android.os.Build.VERSION.SDK_INT >= 17) {
@@ -307,10 +330,17 @@ class CompatAcceptance : Instrumentation() {
                     }
                 }
                 exit.invoke(host)
-                check(page.parent != null) { "Interrupted entry removed page before exit animation" }
+                check((page.parent != null) == MotionSettings.enabled(host)) {
+                    "Page attachment did not follow the exit animation setting"
+                }
             }
-            Thread.sleep(400)
-            checkedMain { check(page.parent == null) }
+            val deadline = android.os.SystemClock.uptimeMillis() + 10_000L
+            var detached = false
+            while (!detached && android.os.SystemClock.uptimeMillis() < deadline) {
+                checkedMain { detached = page.parent == null }
+                if (!detached) Thread.sleep(50)
+            }
+            check(detached) { "Fullscreen exit did not remove the page" }
             checks += "fullscreen entry/exit animate and interrupted entry retains the outgoing page," +
                 " and the fullscreen page reaches the bottom of the display"
             verifyHistoryRegressions(host, checks)
