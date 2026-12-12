@@ -40,7 +40,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
     onBack: () -> Unit, onAdd: suspend (String, (Float?) -> Unit) -> Unit, onFavorite: (String) -> Unit,
     onSaveFavorites: suspend (Map<String, Boolean>) -> Unit, onMessage: (String) -> Unit,
     onDelete: (String) -> Unit, onReorder: (List<String>) -> Unit, onUse: (String) -> Unit,
-    previewsEnabled: Boolean = true, session: Int = 0) {
+    previewsEnabled: Boolean = true, session: Int = 0, onRefresh: (suspend () -> Boolean)? = null) {
     var tab by rememberSaveable(session) { mutableIntStateOf(0) }
     var pendingUnfavorites by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var savingFavorites by remember { mutableStateOf(false) }
@@ -48,6 +48,22 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
     val scope = rememberCoroutineScope()
     var applyingId by remember { mutableStateOf<String?>(null) }
     var applicationProgress by remember { mutableStateOf<Float?>(null) }
+    var syncing by remember { mutableStateOf(false) }
+    fun refresh(manual: Boolean) {
+        if (syncing || onRefresh == null) return
+        syncing = true
+        scope.launch {
+            try {
+                val changed = onRefresh()
+                if (manual) onMessage(if (changed) "主题目录已更新" else "主题目录已是最新")
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                onMessage("同步失败，已保留本地主题")
+            } finally { syncing = false }
+        }
+    }
+    LaunchedEffect(session) { refresh(false) }
     val interactionBusy = busy || applyingId != null
     fun applyTheme(id: String) {
         if (interactionBusy || savingFavorites) return
@@ -169,6 +185,8 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                 IconButton(onClick = { if (editing) { finishDrag(false); editing = false } else leavePage(onBack) },
                     modifier = Modifier.testTag("store-back")) { Icon(BackIcon, "返回") }
             }, actions = {
+                if (onRefresh != null && !editing) TextButton(enabled = !syncing && !interactionBusy,
+                    onClick = { refresh(true) }) { Text(if (syncing) "同步中…" else "同步") }
                 if (tab == 2) TextButton(enabled = !interactionBusy, onClick = {
                     finishDrag(true); editing = !editing
                 }, modifier = Modifier.testTag("store-edit")) { Text(if (editing) "完成" else "编辑") }
@@ -186,7 +204,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
             }) {
                 val page = displayedTab
                 val entries = when (page) {
-                    0 -> CalendarTheme.entries
+                    0 -> inventory.recommended
                     1 -> inventory.catalog.filter { it.id in inventory.library.favorites }
                     else -> draft.mapNotNull(inventory.byId::get)
                 }
@@ -204,6 +222,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                         items(entries, key = { it.id }) { theme ->
                             val isDragged = draggedId == theme.id && page == 2
                             val installed = theme.id in inventory.library.order
+                            val update = page != 2 && installed && inventory.hasUpdate(theme.id)
                             val favorite = theme.id in inventory.library.favorites && theme.id !in pendingUnfavorites
                             val scale by animateFloatAsState(if (isDragged) 1.03f else 1f, spring(), label = "drag scale")
                             val elevation by animateFloatAsState(if (isDragged) 8f else 0f, spring(), label = "preview shadow")
@@ -275,11 +294,11 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     if (!editing || page != 2) StoreInstallButton(theme, installed, page == 2,
-                                        applying = applyingId == theme.id, progress = applicationProgress,
+                                        update = update, applying = applyingId == theme.id, progress = applicationProgress,
                                         enabled = !interactionBusy && !savingFavorites && !tabMoving,
                                         onClick = {
                                             if (page == 2) leavePage { onUse(theme.id) }
-                                            else if (installed) onDelete(theme.id) else applyTheme(theme.id)
+                                            else if (installed && !update) onDelete(theme.id) else applyTheme(theme.id)
                                         })
                                 }
                             }
@@ -302,7 +321,7 @@ private fun StoreIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 
 @Composable
 private fun StoreInstallButton(theme: CalendarTheme, installed: Boolean, installedPage: Boolean,
-    enabled: Boolean, applying: Boolean, progress: Float?, onClick: () -> Unit) {
+    enabled: Boolean, applying: Boolean, progress: Float?, update: Boolean, onClick: () -> Unit) {
     val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("add-use-${theme.name}")
     if (applying) Box(modifier.semantics(mergeDescendants = true) {
         contentDescription = "正在应用${theme.title}"
@@ -311,8 +330,8 @@ private fun StoreInstallButton(theme: CalendarTheme, installed: Boolean, install
         if (progress == null) CircularWavyProgressIndicator(Modifier.size(32.dp))
         else CircularWavyProgressIndicator(progress = { progress }, modifier = Modifier.size(32.dp))
     }
-    else if (installed || installedPage) OutlinedButton(onClick, modifier, enabled = enabled,
+    else if (!update && (installed || installedPage)) OutlinedButton(onClick, modifier, enabled = enabled,
         contentPadding = PaddingValues(horizontal = 6.dp)) { Text(if (installedPage) "使用" else "已安装", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
     else Button(onClick, modifier, enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 6.dp)) { Text("应用", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+        contentPadding = PaddingValues(horizontal = 6.dp)) { Text(if (update) "更新" else "应用", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
 }

@@ -7,7 +7,12 @@ plugins {
 android {
     namespace = "com.calendarmods"
     compileSdk = 37
+    val themeOrigin = providers.gradleProperty("themes.baseUrl").getOrElse("")
+    require(themeOrigin.isEmpty() || Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._-]+)*").matches(themeOrigin)) {
+        "themes.baseUrl must be an HTTPS base URL without a trailing slash"
+    }
     defaultConfig {
+        buildConfigField("String", "THEME_ORIGIN", "\"$themeOrigin\"")
         applicationId = providers.gradleProperty("calendarmods.applicationId").getOrElse("com.calendarmods")
         minSdk = 31
         targetSdk = 37
@@ -15,7 +20,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "com.calendarmods.CalendarAcceptanceInstrumentation"
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -33,4 +38,5 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("cn.6tail:tyme4j:1.5.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

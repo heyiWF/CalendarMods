@@ -11,9 +11,9 @@ internal object ThemeManifest {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Theme manifest is too large" }
         val root = JSONObject(json)
         val schema = root.integer("schemaVersion")
-        require(schema in 1..2) { "Unsupported theme schema" }
+        require(schema in 1..3) { "Unsupported theme schema" }
         val fields = arrayOf("schemaVersion", "id", "version", "title", "author", "renderer", "surfaces", "defaults", "imageAsset")
-        root.only(*(if (schema == 2) fields + "fonts" else fields))
+        root.only(*(if (schema >= 2) fields + "fonts" else fields))
         val rendererId = root.string("renderer")
         val renderer = ThemeRenderer.entries.singleOrNull { it.wireId == rendererId }
             ?: error("Unsupported renderer: $rendererId")
@@ -25,7 +25,13 @@ internal object ThemeManifest {
         val defaults = root.optJSONObject("defaults") ?: run {
             require(!root.has("defaults")); JSONObject()
         }
-        defaults.only(*(if (schema == 2) arrayOf("fill", "font") else arrayOf("fill")))
+        val options = mutableListOf("fill")
+        if (schema >= 2) options += "font"
+        if (schema >= 3) {
+            options += listOf("page_animation", "interactive")
+            if (renderer.isTongSheng) options += "festive"
+        }
+        defaults.only(*options.toTypedArray())
         val fonts = if (root.has("fonts")) {
             val array = root.get("fonts") as? JSONArray ?: error("fonts must be an array")
             require(array.length() <= 8) { "Too many fonts" }
@@ -49,6 +55,9 @@ internal object ThemeManifest {
             defaultFill = if (defaults.has("fill")) defaults.string("fill") else "crop",
             hasImageAsset = root.boolean("imageAsset", false),
             fonts = fonts,
+            defaultPageAnimation = defaults.boolean("page_animation", true),
+            defaultInteractive = defaults.boolean("interactive", false),
+            defaultFestive = defaults.boolean("festive", true),
             defaultFont = if (defaults.has("font")) defaults.string("font") else "template",
         )
     }
@@ -63,7 +72,12 @@ internal object ThemeManifest {
         })
         val defaults = JSONObject()
         if (theme.renderer.image != null) defaults.put("fill", theme.defaultFill)
-        if (theme.schemaVersion == 2) {
+        if (theme.schemaVersion >= 3) {
+            defaults.put("page_animation", theme.defaultPageAnimation)
+            defaults.put("interactive", theme.defaultInteractive)
+            if (theme.renderer.isTongSheng) defaults.put("festive", theme.defaultFestive)
+        }
+        if (theme.schemaVersion >= 2) {
             defaults.put("font", theme.defaultFont)
             put("fonts", JSONArray().apply {
                 theme.fonts.forEach { put(JSONObject().put("id", it.id).put("title", it.title)) }

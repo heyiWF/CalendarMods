@@ -42,7 +42,8 @@ class ThemeContractTest {
 
     @Test fun malformedAndIncompatibleContractsAreRejected() {
         rejects { custom.copy(id = "../escape") }
-        rejects { custom.copy(schemaVersion = 3) }
+        rejects { custom.copy(schemaVersion = 4) }
+        rejects { custom.copy(schemaVersion = 2, defaultInteractive = true) }
         rejects { custom.copy(version = 0) }
         rejects { custom.copy(title = "\n") }
         rejects { custom.copy(defaultFill = "unknown") }

@@ -49,7 +49,10 @@ internal data class ThemeStyle(val imagePath: String? = null, val fill: ImageFil
     val ink: AlmanacInk = AlmanacInk.DEFAULT, val dark: Boolean = false,
     val scheduledDark: Boolean = false, val darkStart: Int = 22 * 60, val darkEnd: Int = 7 * 60,
     val ambientDark: Boolean = false, val festive: Boolean = true)
-internal fun CalendarTheme.defaultStyle() = ThemeStyle(fill = ImageFill.entries.single { it.name.lowercase() == defaultFill })
+internal fun CalendarTheme.defaultStyle() = ThemeStyle(
+    fill = ImageFill.entries.single { it.name.lowercase() == defaultFill },
+    pageAnimation = defaultPageAnimation, interactive = defaultInteractive, festive = defaultFestive,
+)
 internal val LocalThemeStyles = staticCompositionLocalOf<Map<String, ThemeStyle>> { emptyMap() }
 internal val LocalThemeImages = staticCompositionLocalOf<Map<String, String>> { emptyMap() }
 
@@ -69,13 +72,13 @@ internal class ThemeStyleStore(private val context: Context) {
         return ThemeStyle(preferences.getString("$key.image", null),
             ImageFill.entries.firstOrNull { it.name == preferences.getString("$key.fill", null) } ?: theme.defaultStyle().fill,
             preferences.getString("$key.font", null)?.takeIf { it == "template" || theme.fonts.any { font -> font.id == it } },
-            preferences.getBoolean("$key.page_animation", true),
-            preferences.getBoolean("$key.interactive", false),
+            preferences.getBoolean("$key.page_animation", theme.defaultPageAnimation),
+            preferences.getBoolean("$key.interactive", theme.defaultInteractive),
             AlmanacInk.entries.firstOrNull { it.name == preferences.getString("$key.ink", null) } ?: AlmanacInk.DEFAULT,
             preferences.getBoolean("$key.dark", false), preferences.getBoolean("$key.dark_schedule", false),
             preferences.getInt("$key.dark_start", 1320).coerceIn(0, 1439),
             preferences.getInt("$key.dark_end", 420).coerceIn(0, 1439),
-            preferences.getBoolean("$key.dark_ambient", false), preferences.getBoolean("$key.festive", true))
+            preferences.getBoolean("$key.dark_ambient", false), preferences.getBoolean("$key.festive", theme.defaultFestive))
     }
     fun save(theme: CalendarTheme, style: ThemeStyle) {
         val previous = read(theme)
@@ -85,15 +88,15 @@ internal class ThemeStyleStore(private val context: Context) {
             if (style.fill != previous.fill) putString("${theme.id}.fill", style.fill.name)
             putString("${theme.id}.font", style.fontId?.takeIf { it == "template" || theme.fonts.any { font -> font.id == it } })
             putBoolean("${theme.id}.migrated", true)
-            putBoolean("${theme.id}.page_animation", style.pageAnimation)
-            putBoolean("${theme.id}.interactive", style.interactive)
+            if (style.pageAnimation != previous.pageAnimation) putBoolean("${theme.id}.page_animation", style.pageAnimation)
+            if (style.interactive != previous.interactive) putBoolean("${theme.id}.interactive", style.interactive)
             putString("${theme.id}.ink", style.ink.name)
             putBoolean("${theme.id}.dark", style.dark)
             putBoolean("${theme.id}.dark_schedule", style.scheduledDark)
             putInt("${theme.id}.dark_start", style.darkStart.coerceIn(0, 1439))
             putInt("${theme.id}.dark_end", style.darkEnd.coerceIn(0, 1439))
             putBoolean("${theme.id}.dark_ambient", style.ambientDark)
-            putBoolean("${theme.id}.festive", style.festive)
+            if (style.festive != previous.festive) putBoolean("${theme.id}.festive", style.festive)
         }
     }
 

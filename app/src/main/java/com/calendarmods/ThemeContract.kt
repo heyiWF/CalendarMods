@@ -67,12 +67,17 @@ data class CalendarTheme(
     val hasImageAsset: Boolean = false,
     val fonts: List<ThemeFont> = emptyList(),
     val defaultFont: String = "template",
+    val defaultPageAnimation: Boolean = true,
+    val defaultInteractive: Boolean = false,
+    val defaultFestive: Boolean = true,
 ) {
     init {
         require(id.length <= 120 && id.matches(Regex("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+"))) { "Invalid theme ID" }
         require(title.isNotBlank() && title.length <= 80 && title.none(Char::isISOControl)) { "Invalid title" }
         require(author.isNotBlank() && author.length <= 80 && author.none(Char::isISOControl)) { "Invalid author" }
-        require(schemaVersion in 1..2) { "Unsupported theme schema" }
+        require(schemaVersion in 1..3) { "Unsupported theme schema" }
+        require(schemaVersion >= 3 || (defaultPageAnimation && !defaultInteractive && defaultFestive))
+        require(renderer.isTongSheng || defaultFestive)
         require(schemaVersion >= 2 || (fonts.isEmpty() && defaultFont == "template")) { "Fonts require schema v2" }
         require(fonts.size <= 8 && fonts.map { it.id }.distinct().size == fonts.size) { "Invalid font catalog" }
         require(defaultFont == "template" || fonts.any { it.id == defaultFont }) { "Unknown default font" }
@@ -81,7 +86,14 @@ data class CalendarTheme(
         require(renderer.image != null || (!hasImageAsset && defaultFill == "crop")) { "Renderer has no image slot" }
     }
 
-    val settings: List<ThemeSetting> get() = renderer.settings + if (fonts.isEmpty()) emptyList() else
+    val settings: List<ThemeSetting> get() = renderer.settings.map { setting ->
+        when (setting.key) {
+            "page_animation" -> ThemeSetting.Toggle(setting.key, setting.title, defaultPageAnimation)
+            "interactive" -> ThemeSetting.Toggle(setting.key, setting.title, defaultInteractive)
+            "festive" -> ThemeSetting.Toggle(setting.key, setting.title, defaultFestive)
+            else -> setting
+        }
+    } + if (fonts.isEmpty()) emptyList() else
         listOf(ThemeSetting.Choice("font", "日历字体", listOf("template") + fonts.map { it.id }))
     fun resolveFont(id: String?): String = id?.takeIf { it == "template" || fonts.any { font -> font.id == it } } ?: defaultFont
     // Preserve existing accessibility/test tags for bundled themes only.

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.mods.themes.ThemeFeed
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -25,10 +26,15 @@ internal data class ThemeInventory(
     val installed: List<InstalledTheme> = emptyList(),
     val loadErrors: List<String> = emptyList(),
     val library: ThemeLibrary = ThemeLibrary(),
+    val remote: RemoteThemes? = null,
 ) {
-    val catalog: List<CalendarTheme> = CalendarTheme.entries + installed.map { it.theme }
+    val offers = remote?.offers.orEmpty().filterValues { it.listed }
+    val local = (CalendarTheme.entries + installed.map { it.theme }).associateBy { it.id }
+    val catalog: List<CalendarTheme> = local.values + offers.values.map { it.theme }.filter { it.id !in local }
+    val recommended = CalendarTheme.entries + offers.values.map { it.theme }
+    fun hasUpdate(id: String) = (offers[id]?.theme?.version ?: 0) > (local[id]?.version ?: Int.MAX_VALUE)
     val byId = catalog.associateBy { it.id }
-    val themes: List<CalendarTheme> = library.order.mapNotNull(byId::get)
+    val themes: List<CalendarTheme> = library.order.mapNotNull(local::get)
 }
 
 /** Single-process durable catalog. Future download/import clients call install after acquisition.
@@ -45,11 +51,45 @@ internal class ThemeRepository private constructor(context: Context) {
     fun imagePath(theme: CalendarTheme): String? = inventory.value.installed
         .firstOrNull { it.theme.id == theme.id }?.imageFile?.let { File(directory, it).absolutePath }
 
+    private val refreshMutex = Mutex()
+
+    suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
+        refreshMutex.withLock {
+            val previous = inventory.value.remote?.feed
+            val next = ThemeFeed.fetch(BuildConfig.THEME_ORIGIN, RemoteThemes.PRODUCT, previous)
+            if (previous?.revision == next.revision) return@withLock false
+            publish(RemoteThemes(next))
+            true
+        }
+    }
+
+    internal suspend fun publish(remote: RemoteThemes) = modify { current ->
+        remote.validate(current.installed)
+        current.copy(remote = remote)
+    }
+
+    suspend fun applyOffer(id: String, report: (Float?) -> Unit) {
+        val snapshot = inventory.value
+        val offer = snapshot.offers[id]
+        if (offer == null || (id in snapshot.local && (id !in snapshot.library.order || !snapshot.hasUpdate(id)))) {
+            add(id)
+            return
+        }
+        val assets = offer.acquire(report)
+        installPackage(ThemeManifest.encode(offer.theme), assets["image"],
+            offer.theme.fonts.associate { it.id to assets.getValue("font." + it.id) }, offer)
+    }
+
     suspend fun install(manifest: String, image: ByteArray? = null,
-        fonts: Map<String, ByteArray> = emptyMap()): CalendarTheme = withContext(Dispatchers.IO) {
+        fonts: Map<String, ByteArray> = emptyMap()): CalendarTheme = installPackage(manifest, image, fonts, null)
+
+    private suspend fun installPackage(manifest: String, image: ByteArray?, fonts: Map<String, ByteArray>,
+        offer: ThemeOffer?): CalendarTheme = withContext(Dispatchers.IO) {
         mutex.withLock {
             check(inventory.value.loadErrors.isEmpty()) { "Resolve theme index errors before modifying the library" }
             val theme = ThemeManifest.decode(manifest)
+            if (offer != null) require(inventory.value.offers[theme.id] == offer) { "主题已变更，请重试" }
+            else require(!theme.id.startsWith("remote.calendar.")) { "Reserved store namespace" }
             val previous = inventory.value.installed
             ThemeCatalog.validateInstall(theme, previous.map { it.theme })
             require(theme.hasImageAsset == (image != null)) { "Image asset does not match manifest" }
@@ -85,7 +125,7 @@ internal class ThemeRepository private constructor(context: Context) {
     }
 
     suspend fun add(id: String) = modify { current ->
-        require(current.catalog.any { it.id == id }) { "主题不存在" }
+        require(id in current.local) { "请先下载主题" }
         current.copy(library = current.library.add(id, System.currentTimeMillis()))
     }
 
@@ -99,7 +139,7 @@ internal class ThemeRepository private constructor(context: Context) {
     }
 
     suspend fun setFavorites(values: Map<String, Boolean>) = modify { current ->
-        require(values.keys.all { id -> current.catalog.any { it.id == id } }) { "主题不存在" }
+        require(values.all { (id, favorite) -> !favorite || id in current.byId }) { "主题不存在" }
         current.copy(library = current.library.setFavorites(values))
     }
 
@@ -114,7 +154,7 @@ internal class ThemeRepository private constructor(context: Context) {
             if (next != inventory.value) {
                 persist(next)
                 // Tombstones survive a crash between the atomic membership write and preference cleanup.
-                resetRemovedStyles(next)
+                if (next.library.resetStyles != inventory.value.library.resetStyles) resetRemovedStyles(next)
                 mutableInventory.value = next
             }
         }
@@ -158,11 +198,13 @@ internal class ThemeRepository private constructor(context: Context) {
         val json = JSONObject().apply {
             put("schemaVersion", 2)
             put("packages", packages)
+            state.remote?.let { put("store", JSONObject(it.feed.json)) }
             put("order", JSONArray(state.library.order))
             put("addedAt", JSONObject(state.library.addedAt))
             put("favorites", JSONArray(state.library.favorites.toList()))
             put("resetStyles", JSONArray(state.library.resetStyles.toList()))
         }.toString().toByteArray(Charsets.UTF_8)
+        require(json.size <= 8 * 1024 * 1024) { "Theme index is too large" }
         val output = index.startWrite()
         try { output.write(json); index.finishWrite(output) }
         catch (failure: Exception) { index.failWrite(output); throw failure }
@@ -218,7 +260,9 @@ internal class ThemeRepository private constructor(context: Context) {
                 library = stored?.let { root ->
                     fun ids(key: String): List<String> = root.getJSONArray(key).let { array ->
                         (0 until array.length()).map { array.getString(it) }.also { values ->
-                            require(values.distinct().size == values.size && values.all { it in catalogIds })
+                            require(values.distinct().size == values.size && values.all {
+                                it in catalogIds || (key == "favorites" && it.startsWith("remote.calendar."))
+                            })
                         }
                     }
                     val order = ids("order")
@@ -227,7 +271,11 @@ internal class ThemeRepository private constructor(context: Context) {
                 } ?: ThemeLibrary(order = catalogIds.toList())
             } catch (failure: Exception) { errors += "Theme library: ${failure.message}" }
         }
-        val state = ThemeInventory(entries, errors, library ?: ThemeLibrary())
+        val remote = stored?.optJSONObject("store")?.let { snapshot ->
+            // A disposable listing must never block access to unrelated installed packages.
+            runCatching { RemoteThemes.decode(snapshot).also { it.validate(entries) } }.getOrNull()
+        }
+        val state = ThemeInventory(entries, errors, library ?: ThemeLibrary(), remote)
         if (errors.isEmpty()) {
             if (stored == null) try { persist(state) }
             catch (failure: Exception) { return state.copy(loadErrors = listOf("Theme migration: ${failure.message}")) }

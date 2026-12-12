@@ -1,15 +1,15 @@
 [中文](theme-contract.md) | [English](theme-contract.en.md)
 
-# 主题设计契约 v1 / v2
+# 主题设计契约 v1 / v2 / v3
 
-主题是可版本化的数据；模板是 App 提供的可信渲染能力。内置主题和安装主题共用 `CalendarTheme`，预览、全屏、设置和选择持久化均消费同一份描述。本地主题商店已提供十一款预设主题的添加、收藏和排序；账号、上传、审核和网络下载尚未实现。
+主题是可版本化的数据；模板是 App 提供的可信渲染能力。内置主题和安装主题共用 `CalendarTheme`，预览、全屏、设置和选择持久化均消费同一份描述。商店可从 [CalendarMods-Backend](https://github.com/heyiWF/CalendarMods-Backend) 同步、下载和更新主题。接入、版本与个人设置见[同步说明](theme-sync.md)。
 
 ## 分层与入口
 
 ```mermaid
 flowchart TD
     A[内置主题描述] --> C[ThemeRepository / StateFlow]
-    B[未来下载或导入客户端] --> V[ThemeManifest 校验 + 图片解码]
+    B[主题商店或导入客户端] --> V[ThemeManifest 校验 + 图片解码]
     V --> D[私有图片 + AtomicFile 索引]
     D --> C
     C --> E[动态主题切换页 / 稳定 ID]
@@ -31,7 +31,7 @@ flowchart TD
 | 字段 | 契约 |
 | --- | --- |
 | `id` | 不变的命名空间 ID，例如 `org.example.winter`。小写字母/数字、点或连字符，最长 120 字符；与标题、排序无关 |
-| `schemaVersion` | 接受整数 `1`、`2`；v2 增加字体资源声明。旧 v1 原样兼容，未知版本拒绝安装 |
+| `schemaVersion` | 接受整数 1、2、3。v2 增加字体资源，v3 增加渲染器可用的默认开关。旧 v1 原样兼容，未知版本拒绝安装 |
 | `version` | 同一 ID 的正整数版本，更新必须严格递增，禁止回退和重复安装 |
 | `title` / `author` | 非空、最长 80 字符、无控制字符；作者字段是展示信息，不是身份认证 |
 | `renderer` | 精确匹配宿主模板 wire ID；同一主题 ID 更新不能改变模板，防止设置语义错配 |
@@ -113,7 +113,7 @@ repository.uninstall(installed.id)
 
 索引通过 `AtomicFile` 提交后才发布 StateFlow；更新使用新的不可变图片文件，避免正在显示的旧版本读到半张图片。每个主题使用随机图片文件名，manifest 不接受文件路径、URL、脚本、Dex、HTML 或远端字体。索引读失败或单项不兼容时保留可用的内置主题，并在 `ThemeInventory.loadErrors` 提供诊断；此时阻止继续改写索引，避免一次安装把暂时无法读取的作品覆盖丢失。后续商店管理页需要提供对应的修复/重新下载操作。
 
-这里的 API 是后续下载服务的本机安装边界，当前没有导入按钮、ZIP 格式或网络服务。页面已订阅仓库，因此接入下载完成回调后不需要另写一套主题页面。
+这里的 API 是后续下载服务的本机安装边界，商店在用户点击应用或更新后调用安装流程。页面已订阅仓库，因此接入下载完成回调后不需要另写一套主题页面。
 
 ## 主题商店后续阶段
 
@@ -144,7 +144,7 @@ adb shell am instrument -w com.calendarmods.test/com.calendarmods.CalendarAccept
 
 ## 本地主题库 v2
 
-主题包 manifest 支持 v1/v2；私有 `themes-v1/index.json` 为 v2 对象，包含 `packages`（外部描述、图片和字体文件映射）、`order`（已添加主题顺序）、`addedAt`（添加时间）、`favorites`、`resetStyles`（删除样式的恢复标记）。从旧数组索引一次性迁移，七个预设排在已有外部主题之前；迁移失败保留原文件并禁止写入。包 schema 与本地索引版本独立，旧条目无需字体映射。
+主题包 manifest 支持 v1/v2/v3；私有 `themes-v1/index.json` 为 v2 对象，包含 `packages`（外部描述、图片和字体文件映射）、`order`（已添加主题顺序）、`addedAt`（添加时间）、`favorites`、`resetStyles`（删除样式的恢复标记）。从旧数组索引一次性迁移，七个预设排在已有外部主题之前；迁移失败保留原文件并禁止写入。包 schema 与本地索引版本独立，旧条目无需字体映射。
 
 `ThemeInventory.catalog` 是可用目录，`themes` 只返回已安装顺序。`add(id)` 幂等添加、`uninstall(id)` 移除、`toggleFavorite(id)` 切换收藏、`setFavorites(Map<String, Boolean>)` 原子设置一批明确收藏状态、`reorder(ids)` 接受完整无重复的已安装 ID 排列。所有变更串行执行，原子写入成功才发布 StateFlow；不能删除最后一个主题。删除保留目录资源及收藏，重置个人样式，重新添加排在末尾。未安装的外部主题保留已获取资源，可通过仓库重新添加，不需要提升包版本；导入升级仍要求版本递增。
 

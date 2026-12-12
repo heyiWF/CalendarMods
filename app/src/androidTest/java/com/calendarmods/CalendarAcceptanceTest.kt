@@ -538,6 +538,32 @@ class CalendarAcceptanceInstrumentation : Instrumentation() {
         isolated.reorder(isolated.inventory.value.library.order.reversed())
         check(ThemeRepository.reopen(testContext).inventory.value.library == isolated.inventory.value.library)
         checks += "v1 migration, builtin deletion, favorite retention, image cleanup, default re-add and durable ordering PASS"
+        val remote = CalendarTheme.TEDDY.copy(id = "remote.calendar.test", schemaVersion = 3,
+            defaultInteractive = true, title = "Test edition")
+        fun feed(theme: CalendarTheme, listed: Boolean = true): RemoteThemes {
+            val row = org.json.JSONObject().put("manifest", org.json.JSONObject(ThemeManifest.encode(theme)))
+                .put("assets", org.json.JSONObject()).put("listed", listed)
+            return RemoteThemes.decode(org.json.JSONObject().put("product", "calendarmods")
+                .put("schemaVersion", 1).put("revision", if (listed) theme.version else theme.version + 1)
+                .put("items", org.json.JSONArray().put(row)))
+        }
+        isolated.publish(feed(remote))
+        check(remote in isolated.inventory.value.recommended && remote !in isolated.inventory.value.themes)
+        isolated.toggleFavorite(remote.id)
+        isolated.applyOffer(remote.id) {}
+        val originalLibrary = isolated.inventory.value.library
+        styles.save(remote, styles.read(remote).copy(fill = ImageFill.FIT))
+        val update = remote.copy(version = 2, defaultInteractive = false, defaultPageAnimation = false)
+        isolated.publish(feed(update))
+        check(isolated.inventory.value.hasUpdate(remote.id))
+        isolated.applyOffer(remote.id) {}
+        val restored = ThemeRepository.reopen(testContext).inventory.value
+        check(restored.library == originalLibrary && restored.themes.last() == update)
+        check(styles.read(update) == update.defaultStyle().copy(fill = ImageFill.FIT))
+        check(runCatching { isolated.publish(feed(remote)) }.isFailure)
+        isolated.publish(feed(update, false))
+        check(update !in isolated.inventory.value.recommended && update in isolated.inventory.value.themes)
+        checks += "remote discovery, scoped defaults, favorite/order, version rollback and offline withdrawal PASS"
         val before = isolated.inventory.value
         val obstruction = File(testIndex.path + ".new").apply { mkdirs() }
         File(obstruction, "block").writeText("test")
@@ -1336,7 +1362,7 @@ class CalendarAcceptanceInstrumentation : Instrumentation() {
             // Test the real Android JSON decoder, not android.jar's JVM stubs.
             CalendarTheme.entries.forEach { check(ThemeManifest.decode(ThemeManifest.encode(it)) == it) }
             val invalid = listOf(
-                ThemeManifest.encode(fixture).replace("\"schemaVersion\":1", "\"schemaVersion\":3"),
+                ThemeManifest.encode(fixture).replace("\"schemaVersion\":1", "\"schemaVersion\":4"),
                 ThemeManifest.encode(fixture).replace("illustration.v1", "unknown.v1"),
                 ThemeManifest.encode(fixture).replace("\"version\":1", "\"version\":1.5"),
                 ThemeManifest.encode(fixture).replace("\"fill\":\"fit\"", "\"fill\":\"invalid\""),

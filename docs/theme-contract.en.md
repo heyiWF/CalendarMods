@@ -1,3 +1,5 @@
+> Store synchronization and manifest v3 are described in [Theme sync](theme-sync.md). The v1/v2 notes below describe the original offline library.
+
 [中文](theme-contract.md) | [English](theme-contract.en.md)
 
 # Theme design contract, schemas 1 and 2
