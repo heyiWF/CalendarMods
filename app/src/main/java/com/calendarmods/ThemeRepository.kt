@@ -27,8 +27,10 @@ internal data class ThemeInventory(
     val loadErrors: List<String> = emptyList(),
     val library: ThemeLibrary = ThemeLibrary(),
     val remote: RemoteThemes? = null,
+    val downloadsEnabled: Boolean = BuildConfig.THEME_ORIGIN.isNotEmpty(),
 ) {
-    val offers = remote?.offers.orEmpty().filterValues { it.listed }
+    // Keep the snapshot for revision checks, but never offer unavailable files in a local build.
+    val offers = remote?.offers.orEmpty().filterValues { it.listed && (downloadsEnabled || it.assets.isEmpty()) }
     val local = (CalendarTheme.entries + installed.map { it.theme }).associateBy { it.id }
     val catalog: List<CalendarTheme> = local.values + offers.values.map { it.theme }.filter { it.id !in local }
     val recommended = CalendarTheme.entries + offers.values.map { it.theme }
@@ -59,6 +61,7 @@ internal class ThemeRepository private constructor(context: Context) {
     private val refreshMutex = Mutex()
 
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
+        if (BuildConfig.THEME_ORIGIN.isEmpty()) return@withContext false
         refreshMutex.withLock {
             val previous = inventory.value.remote?.feed
             val next = ThemeFeed.fetch(BuildConfig.THEME_ORIGIN, RemoteThemes.PRODUCT, previous)

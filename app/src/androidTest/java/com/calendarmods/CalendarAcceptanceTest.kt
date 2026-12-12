@@ -588,6 +588,11 @@ class CalendarAcceptanceInstrumentation : Instrumentation() {
             press("store-entry")
             await("shop opens") { nodes().any { it.viewIdResourceName == "store-tab-0" } }
             SystemClock.sleep(700)
+            if (BuildConfig.THEME_ORIGIN.isEmpty()) {
+                check(!repository.refresh())
+                check(nodes().none { it.text?.toString() in listOf("同步", "同步中…") })
+                checks += "offline build exposes no refresh action and ignores refresh requests PASS"
+            }
             for (rotation in 0..1) {
                 uiAutomation.setRotation(rotation)
                 await("store orientation") { targetContext.resources.configuration.orientation == if (rotation == 0) 1 else 2 }

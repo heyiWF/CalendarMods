@@ -52,7 +52,7 @@ class RemoteThemesTest {
         val current = theme.copy(hasImageAsset = true)
         val latest = current.copy(version = current.version + 1)
         val assets = JSONObject().put("image", JSONObject().put("size", 900).put("sha256", "a".repeat(64)))
-        val available = ThemeInventory(remote = offer(latest, assets))
+        val available = ThemeInventory(remote = offer(latest, assets), downloadsEnabled = true)
         val image = ThemeAsset("a".repeat(64), 900)
         assertEquals(image, available.previewImage(latest))
         val installed = available.copy(installed = listOf(InstalledTheme(current)),
@@ -61,6 +61,22 @@ class RemoteThemesTest {
         assertEquals(image, installed.previewImage(latest))
         assertNull(installed.previewImage(current))
         assertNull(installed.copy(installed = listOf(InstalledTheme(latest))).previewImage(latest))
+    }
+
+    @Test fun offlineBuildKeepsInstalledArtworkWithoutOfferingRemoteDownloads() {
+        val current = theme.copy(hasImageAsset = true)
+        val latest = current.copy(version = current.version + 1)
+        val image = JSONObject().put("size", 123).put("sha256", "b".repeat(64))
+        val cached = offer(latest, JSONObject().put("image", image))
+        val offline = ThemeInventory(remote = cached, downloadsEnabled = false)
+        assertFalse(latest in offline.recommended)
+        assertNull(offline.previewImage(latest))
+        val installed = offline.copy(installed = listOf(InstalledTheme(current)),
+            library = offline.library.add(current.id, 7L).favorite(current.id))
+        assertFalse(installed.hasUpdate(current.id))
+        assertEquals(current, installed.themes.last())
+        assertEquals(current, installed.favorites.single())
+        assertTrue(installed.copy(downloadsEnabled = true).hasUpdate(current.id))
     }
 
     @Test fun listingIsNotAnInstallAndDoesNotReplaceTheActiveVersion() {
