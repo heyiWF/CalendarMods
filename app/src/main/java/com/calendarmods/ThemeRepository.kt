@@ -34,6 +34,11 @@ internal data class ThemeInventory(
     val recommended = CalendarTheme.entries + offers.values.map { it.theme }
     fun hasUpdate(id: String) = (offers[id]?.theme?.version ?: 0) > (local[id]?.version ?: Int.MAX_VALUE)
     val byId = catalog.associateBy { it.id }
+    // The installed tab keeps the selected version until the user explicitly applies an offer.
+    val favorites = catalog.filter { it.id in library.favorites }.map { offers[it.id]?.theme ?: it }
+    fun previewImage(theme: CalendarTheme): ThemeAsset? = offers[theme.id]
+        ?.takeIf { it.theme == theme && local[theme.id]?.version != theme.version }
+        ?.assets?.get("image")
     val themes: List<CalendarTheme> = library.order.mapNotNull(local::get)
 }
 

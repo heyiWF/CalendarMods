@@ -205,7 +205,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                 val page = displayedTab
                 val entries = when (page) {
                     0 -> inventory.recommended
-                    1 -> inventory.catalog.filter { it.id in inventory.library.favorites }
+                    1 -> inventory.favorites
                     else -> draft.mapNotNull(inventory.byId::get)
                 }
                 if (entries.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -241,7 +241,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                                         shadowElevation = elevation.dp.toPx()
                                         shape = RoundedCornerShape(14.dp); clip = true
                                     }.background(theme.background)) {
-                                    data?.let { ThemeThumbnail(theme, it) }
+                                    data?.let { ThemeThumbnail(theme, it, inventory.previewImage(theme)) }
                                     if (editing && page == 2) {
                                         IconButton(onClick = {}, enabled = !interactionBusy && !tabMoving,
                                             modifier = Modifier.align(Alignment.TopStart).size(48.dp)

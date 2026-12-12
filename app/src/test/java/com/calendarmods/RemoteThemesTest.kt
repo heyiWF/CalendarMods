@@ -48,6 +48,21 @@ class RemoteThemesTest {
         assertThrows(Exception::class.java) { offer(value, assets) }
     }
 
+    @Test fun previewUsesOnlyTheOfferedImageAndLeavesTheInstalledCardAlone() {
+        val current = theme.copy(hasImageAsset = true)
+        val latest = current.copy(version = current.version + 1)
+        val assets = JSONObject().put("image", JSONObject().put("size", 900).put("sha256", "a".repeat(64)))
+        val available = ThemeInventory(remote = offer(latest, assets))
+        val image = ThemeAsset("a".repeat(64), 900)
+        assertEquals(image, available.previewImage(latest))
+        val installed = available.copy(installed = listOf(InstalledTheme(current)),
+            library = available.library.add(current.id, 1L).copy(favorites = setOf(current.id)))
+        assertEquals(latest, installed.favorites.single())
+        assertEquals(image, installed.previewImage(latest))
+        assertNull(installed.previewImage(current))
+        assertNull(installed.copy(installed = listOf(InstalledTheme(latest))).previewImage(latest))
+    }
+
     @Test fun listingIsNotAnInstallAndDoesNotReplaceTheActiveVersion() {
         val latest = theme.copy(version = 2)
         val online = offer(latest)

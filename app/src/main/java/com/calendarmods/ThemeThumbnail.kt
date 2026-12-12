@@ -3,6 +3,14 @@ package com.calendarmods
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.util.LruCache
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import org.mods.themes.ThemeFeed
+import java.nio.ByteBuffer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -44,6 +52,8 @@ internal object ThemeThumbnails {
     }
     // At most one temporary full render/image decode; queued off-screen items cancel with their composition.
     val generation = Semaphore(1)
+    // A slow remote preview must not hold the local render queue.
+    val downloads = Semaphore(1)
     fun get(key: ThumbnailKey): ImageBitmap? {
         cache.get(key)?.let { return it }
         // Grid remainder pixels belong to columns, not themes. Reordering can change a
@@ -61,7 +71,7 @@ internal object ThemeThumbnails {
 }
 
 @Composable
-internal fun ThemeThumbnail(theme: CalendarTheme, data: CalendarData) {
+internal fun ThemeThumbnail(theme: CalendarTheme, data: CalendarData, remote: ThemeAsset? = null) {
     val generationEnabled = LocalThumbnailGeneration.current
     val resources = LocalResources.current
     val density = LocalDensity.current
@@ -70,10 +80,10 @@ internal fun ThemeThumbnail(theme: CalendarTheme, data: CalendarData) {
     val environment = LocalAlmanacEnvironment.current
     val renderedStyle = if (theme.renderer.isTongSheng) style.copy(dark = AlmanacNightPolicy.dark(style,
         environment.minute, environment.ambientDark)) else style
-    val asset = LocalThemeImages.current[theme.id]
-    val path = style.imagePath ?: asset
+    val asset = remote?.digest ?: LocalThemeImages.current[theme.id].takeIf { theme.hasImageAsset }
+    val path = style.imagePath ?: asset.takeIf { remote == null }
     val revision = remember(path) { path?.let { File(it).lastModified() } ?: 0L }
-    BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val size = IntSize(constraints.maxWidth.coerceAtLeast(1), constraints.maxHeight.coerceAtLeast(1))
         val key = remember(theme, data.today, renderedStyle, asset, revision, window, size, density) {
             ThumbnailKey(theme, data.today, renderedStyle, asset, revision, window, size, density.density, density.fontScale)
@@ -85,15 +95,51 @@ internal fun ThemeThumbnail(theme: CalendarTheme, data: CalendarData) {
         var drawn by remember(key) { mutableStateOf(CompletableDeferred<Unit>()) }
         val layer = rememberGraphicsLayer()
         val canGenerate by rememberUpdatedState(generationEnabled)
-        LaunchedEffect(key) {
-            if (image != null) return@LaunchedEffect
+        var requested by remember(key) { mutableStateOf(false) }
+        var failed by remember(key) { mutableStateOf(false) }
+        if (remote != null && image == null && !rendering) {
+            FilledTonalButton(enabled = !requested, modifier = Modifier.testTag("preview-" + theme.id),
+                onClick = { requested = true }) {
+                Text(when {
+                    requested -> "正在预览…"
+                    failed -> "重新预览"
+                    else -> "预览图片 · ${(remote.size + 1023) / 1024} KB"
+                })
+            }
+        }
+        LaunchedEffect(key, requested) {
+            if (image != null || remote != null && !requested) return@LaunchedEffect
             snapshotFlow { canGenerate }.first { it }
             kotlinx.coroutines.delay(120) // Let an interrupted gesture settle before composing a cache miss.
+            if (remote != null) {
+                try {
+                    source = ThemeThumbnails.downloads.withPermit {
+                        withContext(Dispatchers.IO) {
+                            val bytes = ThemeFeed.asset(BuildConfig.THEME_ORIGIN, remote.digest, remote.size) { ensureActive() }
+                            ensureActive()
+                            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                                require(info.size.width.toLong() * info.size.height <= 64_000_000)
+                                val bound = max(size.width, size.height).coerceAtMost(1536)
+                                val scale = (bound.toFloat() / max(info.size.width, info.size.height)).coerceAtMost(1f)
+                                decoder.setTargetSize((info.size.width * scale).roundToInt().coerceAtLeast(1),
+                                    (info.size.height * scale).roundToInt().coerceAtLeast(1))
+                                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                            }
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    failed = true
+                    requested = false
+                    return@LaunchedEffect
+                }
+            }
             ThemeThumbnails.generation.withPermit {
                 snapshotFlow { canGenerate }.first { it }
                 image = ThemeThumbnails.get(key)
                 if (image == null) {
-                    source = withContext(Dispatchers.IO) {
+                    if (remote == null) source = withContext(Dispatchers.IO) {
                         if (theme.renderer.image == null) null else {
                             val resource = if (theme.renderer.image == BuiltInImage.BEAR) R.drawable.winter_bear else R.drawable.sunset_memory
                             val sources = listOfNotNull(path, asset).distinct().map { File(it) }
@@ -120,7 +166,7 @@ internal fun ThemeThumbnail(theme: CalendarTheme, data: CalendarData) {
         }
         if (image != null) Image(image!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         else if (rendering) CompositionLocalProvider(LocalThumbnailImage provides ThumbnailImage(source)) {
-            Box(Modifier.fillMaxSize().drawWithContent {
+            Box(Modifier.fillMaxSize().clearAndSetSemantics { }.drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
                 drawn.complete(Unit)
