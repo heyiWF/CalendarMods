@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 
 /** One progress/cancel contract for fullscreen, store, edit mode and nested dialogs. */
 @Composable
-internal fun predictiveBackModifier(enabled: Boolean = true, onBack: () -> Unit): Modifier {
+internal fun Modifier.predictiveBackModifier(enabled: Boolean = true, onBack: () -> Unit): Modifier {
     val progress = remember { Animatable(0f) }
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
     val currentBack by rememberUpdatedState(onBack)
@@ -38,7 +38,7 @@ internal fun predictiveBackModifier(enabled: Boolean = true, onBack: () -> Unit)
             withContext(NonCancellable) { progress.snapTo(0f) }
         }
     }
-    return Modifier.graphicsLayer {
+    return graphicsLayer {
         val p = progress.value
         scaleX = 1f - .08f * p
         scaleY = 1f - .08f * p
@@ -53,7 +53,7 @@ internal fun PredictiveDialog(onDismiss: () -> Unit, enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = { if (enabled) onDismiss() },
         properties = DialogProperties(dismissOnBackPress = false)) {
-        val back = predictiveBackModifier { if (enabled) onDismiss() }
+        val back = Modifier.predictiveBackModifier { if (enabled) onDismiss() }
         Surface(modifier = back, shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)

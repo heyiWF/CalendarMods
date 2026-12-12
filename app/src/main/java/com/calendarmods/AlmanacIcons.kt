@@ -1,5 +1,6 @@
 package com.calendarmods
 
+import androidx.core.graphics.withTranslation
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -26,19 +27,19 @@ internal class AlmanacIcons(private val context: Context) {
         draw(canvas, signs[index], x, y, size, color)
     private fun draw(canvas: Canvas, id: Int, x: Float, y: Float, size: Float, color: Int) {
         val drawable = cache.getOrPut(id) { checkNotNull(context.getDrawable(id)).mutate() }
-        canvas.save(); canvas.translate(x, y)
-        drawable.setBounds(0, 0, size.toInt(), size.toInt())
-        if (id == R.drawable.almanac_pig) {
-            // This source uses a white knockout for the eye: tint only after compositing it.
-            // Black becomes ink, white becomes transparent, including antialiased edges.
-            val filter = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
-                0f, 0f, 0f, 0f, android.graphics.Color.red(color).toFloat(),
-                0f, 0f, 0f, 0f, android.graphics.Color.green(color).toFloat(),
-                0f, 0f, 0f, 0f, android.graphics.Color.blue(color).toFloat(),
-                -.2126f, -.7152f, -.0722f, 1f, 0f))) }
-            canvas.saveLayer(0f, 0f, size, size, filter)
-            drawable.draw(canvas); canvas.restore()
-        } else { drawable.setTint(color); drawable.draw(canvas) }
-        canvas.restore()
+        canvas.withTranslation(x, y) {
+            drawable.setBounds(0, 0, size.toInt(), size.toInt())
+            if (id == R.drawable.almanac_pig) {
+                // This source uses a white knockout for the eye: tint only after compositing it.
+                // Black becomes ink, white becomes transparent, including antialiased edges.
+                val filter = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+                    0f, 0f, 0f, 0f, android.graphics.Color.red(color).toFloat(),
+                    0f, 0f, 0f, 0f, android.graphics.Color.green(color).toFloat(),
+                    0f, 0f, 0f, 0f, android.graphics.Color.blue(color).toFloat(),
+                    -.2126f, -.7152f, -.0722f, 1f, 0f))) }
+                canvas.saveLayer(0f, 0f, size, size, filter)
+                drawable.draw(canvas); canvas.restore()
+            } else { drawable.setTint(color); drawable.draw(canvas) }
+        }
     }
 }

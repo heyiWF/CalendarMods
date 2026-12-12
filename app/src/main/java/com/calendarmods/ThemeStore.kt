@@ -140,7 +140,7 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
         if (commit && draft != inventory.library.order) latestReorder(draft)
         else if (!commit) draft = inventory.library.order
     }
-    val backMotion = predictiveBackModifier { if (editing) { finishDrag(false); editing = false } else leavePage(onBack) }
+    val backMotion = Modifier.predictiveBackModifier { if (editing) { finishDrag(false); editing = false } else leavePage(onBack) }
     val window = LocalWindowInfo.current.containerSize
     LaunchedEffect(window) { finishDrag(false) }
     LaunchedEffect(busy, inventory.library.order) {

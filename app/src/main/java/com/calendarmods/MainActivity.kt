@@ -147,7 +147,7 @@ private fun CalendarContent(clock: CalendarClock, inventory: ThemeInventory, rep
     val displayTransition = updateTransition(if (storeOpen) 2 else if (immersive) 1 else 0, label = "calendar screen")
     val fullScreenWindow = immersive || displayTransition.currentState == 1
     CalendarWindow(fullScreenWindow)
-    val fullscreenBack = predictiveBackModifier(enabled = immersive && !storeOpen && editingThemeId == null && deletingId == null) { immersive = false }
+    val fullscreenBack = Modifier.predictiveBackModifier(enabled = immersive && !storeOpen && editingThemeId == null && deletingId == null) { immersive = false }
     val background by animateColorAsState(if (storeOpen || atStoreEntry) MaterialTheme.colorScheme.surface else almanacColors?.let { Color(it.backdrop) } ?: theme.background,
         label = "theme background")
     val foreground = if (atStoreEntry) MaterialTheme.colorScheme.onSurface else Color(almanacColors?.ink ?: theme.surfaces.chrome)

@@ -1,5 +1,6 @@
 package com.calendarmods
 
+import androidx.core.graphics.withTranslation
 import android.graphics.Paint
 import android.graphics.Path
 import java.util.Locale
@@ -9,7 +10,7 @@ internal fun TongShengPlate.webPage(height: Float, wide: Boolean) {
     if (wide) landscape(height, 900f, { webHero(it) }, { webGrid() })
     else {
         webHero(height - 900f)
-        c.save(); c.translate(0f, height - 900f); webGrid(); c.restore()
+        c.withTranslation(0f, height - 900f) { webGrid() }
     }
 }
 

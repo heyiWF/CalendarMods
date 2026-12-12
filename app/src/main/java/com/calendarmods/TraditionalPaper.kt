@@ -1,5 +1,8 @@
 package com.calendarmods
 
+import androidx.core.graphics.withScale
+import androidx.core.graphics.withRotation
+import androidx.core.graphics.withTranslation
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -73,9 +76,11 @@ internal class TongShengPlate(
     internal var verticalStretch = 1f
     internal inline fun unstretched(centerY: Float, block: () -> Unit) {
         val before = verticalStretch
-        c.save(); c.translate(0f, centerY); c.scale(1f, 1f / before); c.translate(0f, -centerY)
-        verticalStretch = 1f
-        try { block() } finally { verticalStretch = before; c.restore() }
+        c.withTranslation(0f, centerY) {
+            c.scale(1f, 1f / before); c.translate(0f, -centerY)
+            verticalStretch = 1f
+            try { block() } finally { verticalStretch = before }
+        }
     }
     internal fun line(x: Float, y: Float, x2: Float, y2: Float, width: Float = 2f) {
         p.color = ink; p.strokeWidth = width; p.style = Paint.Style.STROKE
@@ -195,7 +200,7 @@ internal class TongShengPlate(
             heading()
             val gridY = height - 830f
             hero(gridY)
-            c.save(); c.translate(0f, gridY); grid(); c.restore()
+            c.withTranslation(0f, gridY) { grid() }
         }
     }
     private fun heading() {
@@ -312,7 +317,7 @@ internal class TongShengPlate(
     internal fun compass(cx: Float, cy: Float) {
         val shrink = min(1f, verticalStretch)
         unstretched(cy) {
-            c.save(); c.scale(shrink, shrink, cx, cy); compassArtwork(cx, cy); c.restore()
+            c.withScale(shrink, shrink, cx, cy) { compassArtwork(cx, cy) }
         }
     }
     private fun compassArtwork(cx: Float, cy: Float) {
@@ -327,14 +332,14 @@ internal class TongShengPlate(
         val bagua = listOf("坎 北", "艮 东北", "震 东", "巽 东南", "离 南", "坤 西南", "兑 西", "乾 西北")
         val trigrams = listOf("010", "100", "001", "110", "101", "000", "011", "111")
         bagua.forEachIndexed { i, name ->
-            c.save(); c.rotate(i * 45f, cx, cy)
-            text(name, cx - 46, cy - 107, 92f, 27f, 22f, true)
-            repeat(3) { n ->
-                val y = cy - 76 + n * 4
-                if (trigrams[i][n] == '1') line(cx - 22, y, cx + 22, y, 2f)
-                else { line(cx - 22, y, cx - 4, y, 2f); line(cx + 4, y, cx + 22, y, 2f) }
+            c.withRotation(i * 45f, cx, cy) {
+                text(name, cx - 46, cy - 107, 92f, 27f, 22f, true)
+                repeat(3) { n ->
+                    val y = cy - 76 + n * 4
+                    if (trigrams[i][n] == '1') line(cx - 22, y, cx + 22, y, 2f)
+                    else { line(cx - 22, y, cx - 4, y, 2f); line(cx + 4, y, cx + 22, y, 2f) }
+                }
             }
-            c.restore()
         }
         // North-up compass: flip the south-up Luo Shu plate 180 degrees.
         a.ninePalace.reversed().forEachIndexed { i, n -> text(n.toString(), cx - 54 + i % 3 * 36,
@@ -374,9 +379,9 @@ internal class TongShengPlate(
             })
         } else {
             redHero(height - 900f, classic)
-            c.save(); c.translate(0f, height - 900f)
-            if (classic) classicGrid() else cantonGrid()
-            c.restore()
+            c.withTranslation(0f, height - 900f) {
+                if (classic) classicGrid() else cantonGrid()
+            }
         }
     }
     internal fun landscape(height: Float, gridHeight: Float, hero: (Float) -> Unit, table: () -> Unit) {
@@ -389,12 +394,12 @@ internal class TongShengPlate(
         c.save(); c.translate(margin, margin); c.scale(leftScale, leftScale)
         hero(usable / leftScale)
         c.restore()
-        c.save(); c.translate(margin + leftWidth + 20f, margin)
-        verticalStretch = usable / (gridHeight * rightScale)
-        c.scale(rightScale, rightScale * verticalStretch)
-        table()
-        verticalStretch = 1f
-        c.restore()
+        c.withTranslation(margin + leftWidth + 20f, margin) {
+            verticalStretch = usable / (gridHeight * rightScale)
+            c.scale(rightScale, rightScale * verticalStretch)
+            table()
+            verticalStretch = 1f
+        }
     }
     private fun redHero(bottom: Float, classic: Boolean) {
         val sideTop = (bottom * .56f).coerceAtLeast(430f)
