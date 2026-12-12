@@ -391,14 +391,19 @@ internal class TongShengPlate(
         val leftScale = leftWidth / 1200f
         val rightScale = rightWidth / 1200f
         val usable = height - margin * 2
-        c.save(); c.translate(margin, margin); c.scale(leftScale, leftScale)
-        hero(usable / leftScale)
-        c.restore()
+        c.withTranslation(margin, margin) {
+            c.scale(leftScale, leftScale)
+            hero(usable / leftScale)
+        }
         c.withTranslation(margin + leftWidth + 20f, margin) {
+            val previousStretch = verticalStretch
             verticalStretch = usable / (gridHeight * rightScale)
-            c.scale(rightScale, rightScale * verticalStretch)
-            table()
-            verticalStretch = 1f
+            try {
+                c.scale(rightScale, rightScale * verticalStretch)
+                table()
+            } finally {
+                verticalStretch = previousStretch
+            }
         }
     }
     private fun redHero(bottom: Float, classic: Boolean) {
