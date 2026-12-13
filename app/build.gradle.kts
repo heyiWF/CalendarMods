@@ -18,7 +18,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "com.calendarmods.CalendarAcceptanceInstrumentation"
+        testInstrumentationRunner = providers.gradleProperty("calendarmods.testRunner")
+            .getOrElse("com.calendarmods.CalendarAcceptanceInstrumentation")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

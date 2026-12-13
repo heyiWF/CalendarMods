@@ -185,6 +185,9 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                 IconButton(onClick = { if (editing) { finishDrag(false); editing = false } else leavePage(onBack) },
                     modifier = Modifier.testTag("store-back")) { Icon(BackIcon, "返回") }
             }, actions = {
+                if (!editing) TextButton(enabled = !interactionBusy && !savingFavorites,
+                    onClick = { org.mods.themes.StudioPreviewActivity.open(context, "pro") },
+                    modifier = Modifier.testTag("studio-preview")) { Text("预览") }
                 if (onRefresh != null && !editing) TextButton(enabled = !syncing && !interactionBusy,
                     onClick = { refresh(true) }) { Text(if (syncing) "同步中…" else "同步") }
                 if (tab == 2) TextButton(enabled = !interactionBusy, onClick = {

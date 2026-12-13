@@ -10,3 +10,4 @@ gradlew text eol=lf
 *.png binary
 *.jpg binary
 *.jar binary
+app/src/*/assets/mods_studio/* text eol=lf
