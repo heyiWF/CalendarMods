@@ -12,4 +12,4 @@ Use case: logo-brand. Generate a new production Android launcher icon for Calend
 
 ## Daily page
 
-Canvas draws the complete page with system sans-serif and supported weight fallbacks. No fonts are bundled. Lunar dates, terms, festivals and almanac entries are calculated locally by tyme4j; its license ships in `assets/licenses/tyme4j-LICENSE.txt`. Layout and carousel rules are in [daily page](daily-page.en.md). Suitable/avoid text is folk-calendar content.
+Canvas draws the complete page with system sans-serif and supported weight fallbacks. No fonts are bundled. The app bundles [yearly files](../app/src/main/resources/mastersung/) of suitable and avoid entries from [Master Sung's Daily Almanac](http://www.mastersung.com/almanac/). The tyme4j library calculates entries for other dates, plus lunar dates, terms and festivals. Its license ships in `assets/licenses/tyme4j-LICENSE.txt`. Layout and carousel rules are in [daily page](daily-page.en.md). Suitable/avoid text is folk-calendar content.

@@ -37,6 +37,11 @@ class CompatAcceptance : Instrumentation() {
             val output = external?.takeIf { (it.isDirectory || it.mkdirs()) && it.canWrite() }
                 ?: File(targetContext.filesDir, "acceptance").apply { check(isDirectory || mkdirs()) }
             val data = CalendarData.create(PlainDate.of(2026, 11, 6))
+            check(data.fromMasterSung && data.recommends.isEmpty() &&
+                data.avoids == listOf("日值四绝大事勿用")) { "Missing bundled almanac warning" }
+            check(CalendarData.create(PlainDate.of(2028, 1, 31)).avoids == listOf("动土", "开渠", "栽种"))
+            check(!CalendarData.create(PlainDate.of(2028, 2, 1)).fromMasterSung)
+            checks += "the APK reads Master Sung entries and falls back after the last published day"
             // A throwaway surface: the measuring plate only needs real font metrics.
             val probeBitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
             checkedMain {

@@ -2,7 +2,7 @@
 
 # 素材来源
 
-界面全部由 Canvas 绘制，文字使用系统默认的无衬线字族（`sans-serif`），按系统支持取用 Black／ExtraBold，并回退至粗体／常规，不打包任何字体文件；随包只有启动图标与本页列出的第三方许可。
+界面全部由 Canvas 绘制，文字使用系统默认的无衬线字族（`sans-serif`），按系统支持取用 Black／ExtraBold，并回退至粗体／常规，不打包任何字体文件。
 
 ## 应用图标
 
@@ -16,8 +16,8 @@ Android 图标使用自适应遮罩与独立单色层；布局参考 [Android ad
 
 ## 历法库
 
-农历、节气、节日与宜忌由 `tyme4j` 计算，许可文本随应用保存在 `assets/licenses/tyme4j-LICENSE.txt`。
+农历、节气、节日由 `tyme4j` 计算，许可文本随应用保存在 `assets/licenses/tyme4j-LICENSE.txt`。
 
 ## 版式与文案
 
-页面版式、对齐规则与轮播时间轴见 [页面版式与数据来源](daily-page.md)。「宜」「忌」与农历由历法计算得出，不随包任何文本资源，属于民俗历法内容。
+页面版式、对齐规则与轮播时间轴见 [页面版式与数据来源](daily-page.md)。[宋韶光《每日通胜》](http://www.mastersung.com/almanac/)的宜忌按年保存在 [mastersung](../app/src/main/resources/mastersung/) 中，随应用打包。未收录日期由 `tyme4j` 计算。

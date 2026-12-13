@@ -49,7 +49,9 @@ The Aa style control at the preview's lower right applies and saves changes imme
 
 ## Live and offline
 
-The page follows device date/timezone, turns at foreground midnight and refreshes on resume. Gregorian/lunar dates, terms, festivals and suitable/avoid entries are calculated locally. [tyme](https://github.com/6tail/tyme) supplies the calendar rules, including mainstream solar and lunar festivals such as New Year, Spring Festival, Lantern Festival, Qingming, Dragon Boat, Qixi, Ghost Festival, Mid-Autumn, Double Ninth, Laba and Lunar New Year's Eve, plus Women's Day, Labor Day, Children's Day, Teachers' Day and National Day.
+The page follows device date/timezone, turns at foreground midnight and refreshes on resume. All calendar features work offline. [tyme](https://github.com/6tail/tyme) supplies the calendar rules, including mainstream solar and lunar festivals such as New Year, Spring Festival, Lantern Festival, Qingming, Dragon Boat, Qixi, Ghost Festival, Mid-Autumn, Double Ninth, Laba and Lunar New Year's Eve, plus Women's Day, Labor Day, Children's Day, Teachers' Day and National Day.
+
+The app bundles suitable and avoid entries from [Master Sung's Daily Almanac](http://www.mastersung.com/almanac/) for January 1, 2005 through January 31, 2028. The site has no records for April 15 and 25, 2015. Those dates and dates outside the range use tyme.
 
 ## Start and download
 

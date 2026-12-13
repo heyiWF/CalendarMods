@@ -66,39 +66,88 @@ class CalendarDataTest {
         assertFalse(cellOf(PlainDate.of(2024, 12, 22)).festivals.contains("一九"))
     }
 
-    @Test fun actualAlmanacReplacesDecorativeSuitabilityText() {
-        // Recorded from the same tyme4j 1.5.1 entry points the page prints.
+    @Test fun masterSungEntriesKeepTheirPublishedOrder() {
         val data = CalendarData.create(PlainDate.of(2026, 10, 10))
-        assertEquals(listOf("嫁娶", "求嗣", "纳采", "进人口", "纳财", "结网"), data.recommends.take(6))
-        assertEquals(listOf("上梁", "作灶", "伐木", "出行"), data.avoids.take(4))
-        assertEquals("嫁娶 · 求嗣", data.suitableText(2))
-        assertEquals("上梁 · 作灶", data.avoidText(2))
+        assertTrue(data.fromMasterSung)
+        assertEquals(listOf("祭祀", "安床", "畋猎", "纳畜"), data.recommends)
+        assertEquals(listOf("修仓", "出行", "理发", "针灸"), data.avoids)
+        assertEquals("祭祀 · 安床", data.suitableText(2))
+        assertEquals("修仓 · 出行", data.avoidText(2))
         val missing = data.copy(recommends = emptyList(), avoids = emptyList())
         assertEquals("暂无", missing.suitableText(6))
         assertEquals("暂无", missing.avoidText(4))
     }
 
-    @Test fun theClosingVerdictsKeepTheirOwnColumn() {
-        // 2026-11-07 closes its 宜 list with 「馀事勿取」 and has an empty 忌 list: the phrase
-        // stays with the recommendations, and the empty 忌 column falls back to 无.
-        val today = CalendarData.create(PlainDate.of(2026, 11, 7))
-        assertEquals(listOf("解除", "馀事勿取"), today.recommends)
-        assertTrue(today.avoids.isEmpty())
+    @Test fun publishedBlanksAndWholeDayWarningsDoNotInvokeTheFallback() {
+        val warning = CalendarData.create(PlainDate.of(2026, 1, 1))
+        assertTrue(warning.recommends.isEmpty())
+        assertEquals(listOf("日值岁破大事勿用"), warning.avoids)
+        val eclipse = CalendarData.create(PlainDate.of(2027, 7, 18))
+        assertEquals(listOf("祭祀"), eclipse.recommends)
+        assertEquals(listOf("是日月食大事勿用"), eclipse.avoids)
+
+        for (date in listOf(PlainDate.of(2026, 2, 17), PlainDate.of(2027, 2, 6), PlainDate.of(2028, 1, 26))) {
+            val newYear = CalendarData.create(date)
+            assertTrue(newYear.fromMasterSung)
+            assertTrue(newYear.recommends.isEmpty())
+            assertTrue(newYear.avoids.isEmpty())
+            assertEquals("正月初一", newYear.lunar)
+        }
+    }
+
+    @Test fun almanacChangesSourceOnlyAtThePublishedBoundaries() {
+        assertFalse(CalendarData.create(PlainDate.of(2004, 12, 31)).fromMasterSung)
+        val first = CalendarData.create(PlainDate.of(2005, 1, 1))
+        assertEquals(listOf("祭祀", "扫舍", "捕捉", "理发"), first.recommends)
+        assertEquals(listOf("伐木", "开巿", "栽种", "安葬"), first.avoids)
+        val last = CalendarData.create(PlainDate.of(2028, 1, 31))
+        assertEquals(listOf("交易", "出行", "嫁娶", "开巿", "移徙", "立约"), last.recommends)
+        assertEquals(listOf("动土", "开渠", "栽种"), last.avoids)
+        val february = CalendarData.create(PlainDate.of(2028, 2, 1))
+        assertFalse(february.fromMasterSung)
+        assertEquals(listOf("祭祀", "冠笄", "嫁娶", "会亲友", "进人口", "裁衣", "结网", "平治道涂"), february.recommends)
+        assertEquals(listOf("移徙", "入宅", "造庙", "作灶", "治病", "安葬"), february.avoids)
+        assertFalse(CalendarData.create(PlainDate.of(2028, 2, 29)).fromMasterSung)
+    }
+
+    @Test fun everyPublishedDateIsPresentIncludingLeapDaysAndDaysAfterGaps() {
+        val gaps = setOf(PlainDate.of(2015, 4, 15), PlainDate.of(2015, 4, 25))
+        var day = PlainDate.of(2005, 1, 1)
+        val end = PlainDate.of(2028, 1, 31)
+        while (day <= end) {
+            val entry = MasterSungAlmanac.lookup(day)
+            if (day in gaps) {
+                assertNull(entry)
+                assertFalse(CalendarData.create(day).fromMasterSung)
+            } else {
+                checkNotNull(entry) { "Missing Master Sung record for $day" }
+                assertTrue(entry.first.none { it.isBlank() } && entry.second.none { it.isBlank() })
+            }
+            day = day.plusDays(1)
+        }
+        assertEquals(listOf("日值月破大事勿用"), CalendarData.create(PlainDate.of(2015, 4, 16)).avoids)
+        assertEquals(listOf("祭祀", "扫舍", "沐浴", "安葬"), CalendarData.create(PlainDate.of(2015, 4, 26)).recommends)
+    }
+
+    @Test fun tymeClosingVerdictsKeepTheirOwnColumnOutsidePublishedDates() {
+        val single = CalendarData.create(PlainDate.of(2028, 5, 31))
+        assertEquals(listOf("馀事勿取"), single.recommends)
+        assertTrue(single.avoids.isEmpty())
 
         // A day that carries both verdicts keeps each in its own column.
-        val both = CalendarData.create(PlainDate.of(2024, 1, 8))
-        assertEquals(listOf("解除", "破屋", "坏垣", "馀事勿取"), both.recommends)
+        val both = CalendarData.create(PlainDate.of(2028, 4, 1))
+        assertEquals(listOf("扫舍", "塞穴", "馀事勿取"), both.recommends)
         assertEquals(listOf("诸事不宜"), both.avoids)
 
         // A phrase the source already placed under 忌 moves over to close the 宜 list.
-        val inPlace = CalendarData.create(PlainDate.of(2024, 2, 14))
-        assertEquals(listOf("祭祀", "解除", "治病", "破屋", "坏垣", "扫舍", "馀事勿取"), inPlace.recommends)
+        val inPlace = CalendarData.create(PlainDate.of(2028, 3, 2))
+        assertEquals(listOf("祭祀", "结网", "入殓", "除服", "成服", "移柩", "安葬", "破土", "馀事勿取"), inPlace.recommends)
         assertTrue(inPlace.avoids.isEmpty())
 
         // The phrase closes the 宜 list after the source's own recommendations, leaving 忌 intact.
-        val mixed = CalendarData.create(PlainDate.of(2024, 1, 4))
-        assertEquals(listOf("祭祀", "平治道涂", "除服", "成服", "安葬", "馀事勿取"), mixed.recommends)
-        assertEquals(listOf("嫁娶", "入宅", "纳采", "订盟", "掘井"), mixed.avoids)
+        val mixed = CalendarData.create(PlainDate.of(2028, 2, 2))
+        assertEquals(listOf("祭祀", "安碓磑", "结网", "馀事勿取"), mixed.recommends)
+        assertEquals(listOf("嫁娶", "安葬"), mixed.avoids)
     }
 
     @Test fun monthGridStartsOnMondayAndKeepsLeapDaysAcrossYearBoundaries() {

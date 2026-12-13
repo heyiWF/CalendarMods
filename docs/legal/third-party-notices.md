@@ -9,4 +9,6 @@
 | [项目 LICENSE](../../LICENSE) | [MIT](mit.md) |
 | [tyme4j](../../app/src/main/assets/licenses/tyme4j-LICENSE.txt) | [MIT](mit.md)，版权所有 6tail |
 
-tyme4j（cn.6tail:tyme4j）为离线农历／黄历引擎，计算农历、节气、节日与宜忌；[项目地址](https://github.com/6tail/tyme4j)。
+[tyme4j](https://github.com/6tail/tyme4j)（cn.6tail:tyme4j）计算农历、节气、节日和通胜未覆盖日期的宜忌。
+
+[宋韶光《每日通胜》](http://www.mastersung.com/almanac/)提供随包的宜忌和整日判语。网站署名为 © Elegantcharm culture (HK) limited，保留所有权利。

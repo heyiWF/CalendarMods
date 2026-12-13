@@ -16,6 +16,7 @@ data class CalendarData(
     val recommends: List<String>,
     val avoids: List<String>,
     val cells: List<CalendarCell>,
+    val fromMasterSung: Boolean = false,
 ) {
     /**
      * Right side of the date line: the lunar name with the day's solar term, or with the first
@@ -98,7 +99,8 @@ data class CalendarData(
         private fun calculate(date: PlainDate): CalendarData {
             val solar = SolarDay.fromYmd(date.year, date.monthValue, date.dayOfMonth)
             val lunar = solar.lunarDay
-            val (recommends, avoids) = tabooColumns(
+            val published = MasterSungAlmanac.lookup(date)
+            val (recommends, avoids) = published ?: tabooColumns(
                 lunar.recommends.map { it.name }, lunar.avoids.map { it.name })
             return CalendarData(
                 today = date,
@@ -108,6 +110,7 @@ data class CalendarData(
                 recommends = recommends,
                 avoids = avoids,
                 cells = monthCells(PlainMonth.from(date)),
+                fromMasterSung = published != null,
             )
         }
     }

@@ -26,7 +26,7 @@ Landscape retains only the full-width rule below the header. The month-grid rule
 
 The grid always has six rows and seven columns, Monday first. Numerals and weekday headings use the stronger weight; lunar/festival labels use the supporting weight. Weekend dates are red, today uses a solid circle with reversed text, and out-of-month cells use 26% opacity. Labels share normal light/dark ink with numerals. The number band occupies the space above a label band of about 30% of cell height; fitting uses actual cell width and available height.
 
-Green 宜 and red 忌 chips sit at the lower left, with matching entry text separated by ideographic spaces and wrapped to width. Whole-day verdicts split by column: `馀事勿取` closes the suitable column and `诸事不宜` closes the avoid column. Empty suitable/avoid columns show `诸事不宜`/`无` respectively.
+Green 宜 and red 忌 chips sit at the lower left, with matching entry text separated by ideographic spaces and wrapped to width. Master Sung entries retain their published order. Whole-day warnings follow the avoid entries. Empty columns show `无`. For tyme4j entries, `馀事勿取` closes the suitable column and `诸事不宜` closes the avoid column. Empty suitable/avoid columns then show `诸事不宜`/`无` respectively.
 
 ## Schemes and sizing protection
 
@@ -54,6 +54,10 @@ Two-character labels print centered. Longer names shrink to fit when the ratio r
 
 ## Data and caches
 
-All calculations use local `tyme4j`: lunar month/day names, `termDay` only when `dayIndex == 0`, lunar/solar festivals, first-day nine-day and dog-day markers, and `lunarDay.recommends/avoids`. Multiple same-day festivals rotate in grid labels; the header chooses one using the same order. Seasonal nine-day/dog-day markers participate in the grid but not the header suffix.
+The app bundles [Master Sung's Daily Almanac](http://www.mastersung.com/almanac/) from 2005-01-01 through 2028-01-31. It looks up Gregorian dates in [yearly files](../app/src/main/resources/mastersung/) and caches one year at a time. Blank entries on published dates such as Lunar New Year stay blank. The app uses tyme4j for 2015-04-15, 2015-04-25 and dates outside the range. The app works offline.
+
+Run `python tools/fetch-mastersung.py 2005 2028-01-31` from the repository root to rebuild the snapshot. Supply the first year to import and the last published date. The importer verifies each page's date and stops on unexpected gaps or malformed records. It caches pages under `build/mastersung/`. Each row contains `MMDD|suitable|avoid|warning`.
+
+The app also uses `tyme4j` for lunar month/day names, `termDay` only when `dayIndex == 0`, lunar/solar festivals, and first-day nine-day and dog-day markers. Multiple same-day festivals rotate in grid labels; the header chooses one using the same order. Seasonal nine-day/dog-day markers participate in the grid but not the header suffix.
 
 Eight daily `CalendarData` entries and four monthly grids are cached. Rotation/resume can reuse daily data; midnight changes daily content while retaining the 42-cell monthly grid. `PaperView` aligns clock refresh to `60_000 - currentTimeMillis % 60_000`. `PlainDate` is timezone-free; `CalendarClock` resolves the device-local date.

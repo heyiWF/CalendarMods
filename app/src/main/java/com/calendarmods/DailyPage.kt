@@ -295,18 +295,20 @@ internal class DailyPage(
 
     // ------------------------------------------------------------------ almanac
 
+    // A blank 宜 column in 每日通胜 (e.g. Lunar New Year) implies no adverse verdict.
+    private val suitable = data.recommends.ifEmpty { listOf(if (data.fromMasterSung) "无" else "诸事不宜") }
+    private val avoid = data.avoids.ifEmpty { listOf("无") }
+
     /**
      * 宜 and 忌 hang in the bottom-left corner: a filled chip for the word itself and the day's
      * entries beside it, printed in the chip's colour.
      */
     private fun almanac(p: Plate, layout: Layout) {
         var y = layout.almanacY
-        y += almanacRow(p, layout, "宜", entries(data.recommends, "诸事不宜"), green, y)
+        y += almanacRow(p, layout, "宜", suitable, green, y)
         y += ALMANAC_GAP * layout.scale
-        almanacRow(p, layout, "忌", entries(data.avoids, "无"), red, y)
+        almanacRow(p, layout, "忌", avoid, red, y)
     }
-
-    private fun entries(items: List<String>, fallback: String) = items.ifEmpty { listOf(fallback) }
 
     private fun almanacRow(p: Plate, layout: Layout, label: String, items: List<String>,
         color: Int, top: Float): Float {
@@ -329,7 +331,10 @@ internal class DailyPage(
         var baseline = top + (chipH - lines.size * lineHeight) / 2f + layout.itemSize * 1.02f
         if (baseline < top + layout.itemSize) baseline = top + layout.itemSize
         lines.forEach { line ->
-            p.textAt(line, textX, baseline, layout.itemSize, color, p.bold)
+            // A whole-day warning is one unbreakable entry, even in the narrow landscape column.
+            val width = p.advance(line, layout.itemSize, p.bold)
+            val size = if (width > textW) layout.itemSize * textW / width else layout.itemSize
+            p.textAt(line, textX, baseline, size, color, p.bold)
             baseline += lineHeight
         }
         return max(chipH, lines.size * lineHeight)
@@ -351,8 +356,8 @@ internal class DailyPage(
         val textW = (layout.almanacW - chipW - layout.chipSize * .6f).coerceAtLeast(1f)
         val lineHeight = layout.itemSize * 1.42f
         val chipH = layout.chipSize * 1.55f
-        val first = wrapItems(p, entries(data.recommends, "诸事不宜"), textW, layout.itemSize).size
-        val second = wrapItems(p, entries(data.avoids, "无"), textW, layout.itemSize).size
+        val first = wrapItems(p, suitable, textW, layout.itemSize).size
+        val second = wrapItems(p, avoid, textW, layout.itemSize).size
         return max(chipH, first * lineHeight) + ALMANAC_GAP * layout.scale +
             max(chipH, second * lineHeight)
     }

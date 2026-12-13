@@ -9,4 +9,6 @@ Original English licenses and attribution remain unchanged in source/APK. Chines
 | [Project LICENSE](../../LICENSE) | [MIT](mit.en.md) |
 | [tyme4j](../../app/src/main/assets/licenses/tyme4j-LICENSE.txt) | [MIT](mit.en.md), copyright 6tail |
 
-tyme4j (`cn.6tail:tyme4j`) is the offline lunar/almanac engine calculating lunar dates, terms, festivals and suitable/avoid entries. [Project](https://github.com/6tail/tyme4j).
+[tyme4j](https://github.com/6tail/tyme4j) (`cn.6tail:tyme4j`) calculates lunar dates, terms, festivals and suitable/avoid entries for dates outside the bundled almanac.
+
+[Master Sung's Daily Almanac](http://www.mastersung.com/almanac/) supplies the bundled activities and whole-day warnings. The website credits © Elegantcharm culture (HK) limited, all rights reserved.
