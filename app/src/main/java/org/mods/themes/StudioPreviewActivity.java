@@ -33,7 +33,7 @@ public final class StudioPreviewActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final Set<String> ASSETS = new HashSet<>(Arrays.asList(
             "player.html", "player.js", "render.js", "templates.js", "pack.js",
-            "typography.js", "element-spec.js", "elements.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
+            "typography.js", "element-spec.js", "elements.js", "material-shapes.js", "contour.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
     private WebView preview;
     private ValueCallback<Uri[]> selection;
 
