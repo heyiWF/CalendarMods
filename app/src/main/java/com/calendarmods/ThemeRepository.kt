@@ -51,7 +51,6 @@ internal data class ThemeInventory(
  * Publication changes the observable inventory only after the atomic index is committed.
  */
 internal class ThemeRepository private constructor(context: Context) {
-    private val app = context.applicationContext as android.app.Application
     private val directory = File(context.filesDir, "themes-v1").apply { mkdirs() }
     private val index = AtomicFile(File(directory, "index.json"))
     private val mutex = Mutex()
@@ -80,7 +79,7 @@ internal class ThemeRepository private constructor(context: Context) {
         current.copy(remote = remote)
     }
 
-    suspend fun applyOffer(id: String, report: (Float?) -> Unit) {
+    suspend fun applyOffer(context: Context, id: String, report: (Float?) -> Unit) {
         val snapshot = inventory.value
         val offer = snapshot.offers[id]
         if (offer == null || (id in snapshot.local && (id !in snapshot.library.order || !snapshot.hasUpdate(id)))) {
@@ -90,7 +89,7 @@ internal class ThemeRepository private constructor(context: Context) {
         val assets = offer.acquire(report)
         val entry = snapshot.remote?.feed?.items?.get(id) ?: error("缺少主题版本")
         withContext(Dispatchers.IO) {
-            org.mods.themes.StudioFiles.prepare(app, BuildConfig.THEME_ORIGIN, entry, "pro", assets)
+            org.mods.themes.StudioFiles.prepare(context.applicationContext, BuildConfig.THEME_ORIGIN, entry, "pro", assets)
         }
         installPackage(ThemeManifest.encode(offer.theme), assets["image"],
             offer.theme.fonts.associate { it.id to assets.getValue("font." + it.id) }, offer)

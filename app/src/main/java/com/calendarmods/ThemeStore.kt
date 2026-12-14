@@ -32,6 +32,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 
+@Composable
+private fun DetailArtwork(theme: CalendarTheme, day: CalendarData?, remote: ThemeAsset?) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // The dialog's weighted Android layout probes its children without a finite size.
+        // Only scale artwork or request thumbnails once the preview has a real viewport.
+        if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight ||
+            constraints.maxWidth == 0 || constraints.maxHeight == 0) return@BoxWithConstraints
+        when {
+            day == null -> CircularProgressIndicator()
+            remote != null -> ThemeThumbnail(theme, day, remote)
+            else -> CalendarArtwork(theme, day)
+        }
+    }
+}
+
 /** Optional frame observer for device acceptance; absent in production. */
 internal val LocalStoreTabMotionObserver = staticCompositionLocalOf<((Float, Int, Int) -> Unit)?> { null }
 
@@ -46,6 +61,8 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
     var pendingUnfavorites by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var savingFavorites by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val detailContext = rememberCompositionContext()
+    val currentData by rememberUpdatedState(data)
     val scope = rememberCoroutineScope()
     var applyingId by remember { mutableStateOf<String?>(null) }
     var applicationProgress by remember { mutableStateOf<Float?>(null) }
@@ -252,7 +269,10 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                                         val hero = if (org.mods.themes.StudioFiles.installed(context,theme.id,theme.version))
                                             org.mods.themes.StudioSurface(context,theme.id,theme.version)
                                         else androidx.compose.ui.platform.ComposeView(context).apply {
-                                            setContent { data?.let { ThemeThumbnail(theme,it,inventory.previewImage(theme)) } }
+                                            setParentCompositionContext(detailContext)
+                                            setContent {
+                                                DetailArtwork(theme, currentData, inventory.previewImage(theme))
+                                            }
                                         }
                                         org.mods.themes.ThemeDetails.show(context,hero,theme.id,theme.title,theme.author,
                                             theme.version,item?.details ?: org.mods.themes.StudioFiles.info(context,theme.id,theme.version),

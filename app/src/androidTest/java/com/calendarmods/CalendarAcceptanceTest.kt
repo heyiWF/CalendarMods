@@ -550,13 +550,13 @@ class CalendarAcceptanceInstrumentation : Instrumentation() {
         isolated.publish(feed(remote))
         check(remote in isolated.inventory.value.recommended && remote !in isolated.inventory.value.themes)
         isolated.toggleFavorite(remote.id)
-        isolated.applyOffer(remote.id) {}
+        isolated.applyOffer(testContext, remote.id) {}
         val originalLibrary = isolated.inventory.value.library
         styles.save(remote, styles.read(remote).copy(fill = ImageFill.FIT))
         val update = remote.copy(version = 2, defaultInteractive = false, defaultPageAnimation = false)
         isolated.publish(feed(update))
         check(isolated.inventory.value.hasUpdate(remote.id))
-        isolated.applyOffer(remote.id) {}
+        isolated.applyOffer(testContext, remote.id) {}
         val restored = ThemeRepository.reopen(testContext).inventory.value
         check(restored.library == originalLibrary && restored.themes.last() == update)
         check(styles.read(update) == update.defaultStyle().copy(fill = ImageFill.FIT))
@@ -608,8 +608,32 @@ class CalendarAcceptanceInstrumentation : Instrumentation() {
                 check(kotlin.math.abs(button.centerX() - firstRow.first().centerX()) <= 2)
                 SystemClock.sleep(1500) // Cold orientation-specific thumbnails settle before the visual sample.
                 capture("store-recommended-${if (rotation == 0) "portrait" else "landscape"}")
+                press("store-card-GOLDEN")
+                await("detail artwork and metadata") {
+                    val sheet = nodes()
+                    sheet.any { it.contentDescription?.toString()?.startsWith(CalendarTheme.GOLDEN.title + "，") == true } &&
+                        sheet.any { it.text?.contains("CalendarMods") == true } &&
+                        sheet.any { it.text?.toString() == "1.0" } &&
+                        sheet.any { it.text?.toString() == "2026-12-13" }
+                }
+                SystemClock.sleep(500)
+                val art = nodes().first { it.contentDescription?.toString()?.startsWith(CalendarTheme.GOLDEN.title + "，") == true }
+                val area = Rect().also(art::getBoundsInScreen)
+                val bitmap = checkNotNull(uiAutomation.takeScreenshot())
+                try {
+                    check(area.intersect(0, 0, bitmap.width, bitmap.height))
+                    val colors = mutableSetOf<Int>()
+                    for (x in 1..47) for (y in 1..47) {
+                        colors += bitmap.getPixel(area.left + area.width() * x / 48, area.top + area.height() * y / 48)
+                    }
+                    check(colors.size > 8) { "Blank calendar in theme details ($rotation, $area)" }
+                } finally { bitmap.recycle() }
+                capture("store-details-${if (rotation == 0) "portrait" else "landscape"}")
+                check(uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+                await("return from details") { nodes().any { it.viewIdResourceName == "store-tab-0" } }
             }
             uiAutomation.setRotation(0); SystemClock.sleep(800)
+            checks += "built-in details show metadata and visible calendar artwork in both orientations PASS"
             val wasFavorite = CalendarTheme.GOLDEN.id in repository.inventory.value.library.favorites
             if (!wasFavorite) press("favorite-GOLDEN")
             await("favorite persisted") { CalendarTheme.GOLDEN.id in repository.inventory.value.library.favorites }

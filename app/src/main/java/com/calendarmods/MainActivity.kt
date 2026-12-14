@@ -212,7 +212,7 @@ private fun CalendarContent(clock: CalendarClock, inventory: ThemeInventory, rep
                         ThemeStore(inventory, data, busy,
                             if (returningFromStoreUse) Modifier else Modifier.shared("theme-store"),
                             previewsEnabled = !displayTransition.isRunning, session = storeSession,
-                            onBack = { storeOpen = false }, onAdd = repository::applyOffer,
+                            onBack = { storeOpen = false }, onAdd = { id, report -> repository.applyOffer(context, id, report) },
                             onRefresh = if (BuildConfig.THEME_ORIGIN.isEmpty()) null else repository::refresh,
                             onFavorite = { operation { repository.toggleFavorite(it) } },
                             onSaveFavorites = { repository.setFavorites(it) },

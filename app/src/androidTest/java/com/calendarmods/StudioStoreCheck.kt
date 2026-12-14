@@ -10,7 +10,7 @@ object StudioStoreCheck {
         check(BuildConfig.THEME_ORIGIN == endpoint)
         val repo = ThemeRepository.get(context)
         repo.refresh()
-        repo.applyOffer(item.id) {}
+        repo.applyOffer(context, item.id) {}
         val installed = ThemeRepository.reopen(context).inventory.value.installed.single { it.theme.id == item.id }
         check(installed.fontFamilies.size == 2 && installed.theme.version == item.version)
     }
