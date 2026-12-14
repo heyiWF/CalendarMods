@@ -33,7 +33,7 @@ public final class StudioPreviewActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final Set<String> ASSETS = new HashSet<>(Arrays.asList(
             "player.html", "player.js", "render.js", "templates.js", "pack.js",
-            "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
+            "typography.js", "element-spec.js", "elements.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
     private WebView preview;
     private ValueCallback<Uri[]> selection;
 
@@ -50,7 +50,6 @@ public final class StudioPreviewActivity extends ComponentActivity {
             });
 
     // Only the bundled modules can execute. No JS bridge, file URLs, network or remote navigation.
-    @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         String kind = getIntent().getStringExtra("kind");
@@ -66,32 +65,7 @@ public final class StudioPreviewActivity extends ComponentActivity {
         preview = new WebView(this);
         root.addView(preview, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         setContentView(root);
-        WebSettings settings = preview.getSettings();
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setBlockNetworkLoads(true);
-        settings.setJavaScriptEnabled(true);
-        preview.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return true;
-            }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri url = request.getUrl();
-                String name = url.getLastPathSegment();
-                if ("GET".equals(request.getMethod()) && "https".equals(url.getScheme())
-                        && HOST.equals(url.getAuthority()) && ASSETS.contains(name)
-                        && ("/studio/" + name).equals(url.getEncodedPath())) {
-                    try {
-                        String type = name.endsWith(".html") ? "text/html" : "text/javascript";
-                        return new WebResourceResponse(type, "UTF-8", getAssets().open("mods_studio/" + name));
-                    } catch (IOException ignored) {
-                        // Never fall through to the network for missing modules.
-                    }
-                }
-                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null,
-                        new ByteArrayInputStream(new byte[0]));
-            }
-        });
+        configure(preview,null,0);
         preview.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
@@ -107,6 +81,56 @@ public final class StudioPreviewActivity extends ComponentActivity {
             }
         });
         preview.loadUrl("https://" + HOST + "/studio/player.html?kind=" + kind);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    static void configure(WebView preview,String id,int version) {
+        WebSettings settings = preview.getSettings();
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setJavaScriptEnabled(true);
+        preview.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                String name = url.getLastPathSegment();
+                if ("GET".equals(request.getMethod()) && "https".equals(url.getScheme())
+                        && HOST.equals(url.getAuthority())
+                        && ("/studio/" + name).equals(url.getEncodedPath())) {
+                    try {
+                        if(id!=null && "installed.mods".equals(name))
+                            return new WebResourceResponse("application/octet-stream", null,
+                                    StudioFiles.open(view.getContext(),id,version));
+                        if(id!=null && "typography.json".equals(name)){
+                            byte[] data=StudioFiles.typography(view.getContext(),id).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                            return new WebResourceResponse("application/json","UTF-8",new ByteArrayInputStream(data));
+                        }
+                        if(id!=null && ("time.font".equals(name)||"date.font".equals(name)||"supporting.font".equals(name))){
+                            String key=name.substring(0,name.length()-5);
+                            String hash=StudioFiles.rules(view.getContext(),id).getJSONObject(key).getString("font");
+                            return new WebResourceResponse("application/octet-stream",null,
+                                    new java.io.FileInputStream(StudioFiles.asset(view.getContext(),hash)));
+                        }
+                        if(id!=null && ("zh.font".equals(name)||"other.font".equals(name))){
+                            String digest=StudioFiles.choice(view.getContext(),id,"zh.font".equals(name));
+                            return new WebResourceResponse("application/octet-stream", null,
+                                    new java.io.FileInputStream(StudioFiles.asset(view.getContext(),digest)));
+                        }
+                        if(!ASSETS.contains(name))throw new IOException();
+                        String type = name.endsWith(".html") ? "text/html" : "text/javascript";
+                        return new WebResourceResponse(type, "UTF-8", view.getContext().getAssets().open("mods_studio/" + name));
+                    } catch (IOException | org.json.JSONException | RuntimeException ignored) {
+                        // Never fall through to the network for missing modules.
+                    }
+                }
+                return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null,
+                        new ByteArrayInputStream(new byte[0]));
+            }
+        });
     }
 
     @Override protected void onPause() {

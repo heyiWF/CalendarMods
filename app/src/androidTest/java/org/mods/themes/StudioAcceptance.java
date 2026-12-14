@@ -12,7 +12,8 @@ import java.util.concurrent.TimeUnit;
 
 /** Runs on an isolated test application id. Exercises the real packaged player and GPU fallback. */
 public final class StudioAcceptance extends Instrumentation {
-    private String kind;
+    private String kind, endpoint, cert, phase;
+    private StudioSurface mounted;
     private boolean interactive;
     private WebView web;
 
@@ -20,6 +21,7 @@ public final class StudioAcceptance extends Instrumentation {
         super.onCreate(args);
         kind=args==null?"clock":args.getString("kind","clock");
         interactive=args!=null && "true".equals(args.getString("interactive"));
+        if (args!=null) { phase=args.getString("phase"); endpoint=args.getString("endpoint"); cert=args.getString("cert"); }
         start();
     }
 
@@ -50,6 +52,126 @@ public final class StudioAcceptance extends Instrumentation {
             SystemClock.sleep(200);
         } while(SystemClock.elapsedRealtime()<end);
         throw new AssertionError(expression+" "+evaluate("document.body?.innerText?.slice(0,160)"));
+    }
+
+    private void exerciseStore(StudioPreviewActivity activity, String endpoint, String cert) throws Exception {
+        if (!endpoint.matches("https://127[.]0[.]0[.]1:18(843|844)") ||
+                !getTargetContext().getPackageName().contains(".glyphtest"))
+            throw new IllegalArgumentException("Use the isolated loopback test build");
+        java.security.KeyStore keys=java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
+        keys.load(null);
+        keys.setCertificateEntry("fixture",java.security.cert.CertificateFactory.getInstance("X.509")
+                .generateCertificate(new java.io.ByteArrayInputStream(android.util.Base64.decode(cert,0))));
+        javax.net.ssl.TrustManagerFactory trust=javax.net.ssl.TrustManagerFactory.getInstance(
+                javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+        trust.init(keys);
+        javax.net.ssl.SSLContext tls=javax.net.ssl.SSLContext.getInstance("TLS");
+        tls.init(null,trust.getTrustManagers(),null);
+        javax.net.ssl.SSLSocketFactory previous=javax.net.ssl.HttpsURLConnection.getDefaultSSLSocketFactory();
+        javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(tls.getSocketFactory());
+        try {
+            String product="pro".equals(kind)?"calendarmods":"clockmods";
+            org.json.JSONArray shelf=StudioFiles.shelf(endpoint,product);
+            if(shelf.length()<2)throw new AssertionError("Expected two store fonts");
+            StudioFiles.importFont(activity,endpoint,shelf.getJSONObject(0));
+            ThemeFeed feed=ThemeFeed.fetch(endpoint,product,null);
+            if(ThemeFeed.fetch(endpoint,product,feed)!=feed)throw new AssertionError("Expected 304");
+            String prefix="clock".equals(kind)?"remote.clock.studio.":"remote.calendar.studio.";
+            ThemeFeed.Item item=feed.items.values().stream().filter(x->x.listed && x.id.startsWith(prefix)
+                    && x.details.optInt("fonts")==2).max(java.util.Comparator.comparingInt(x->x.version)).orElseThrow(AssertionError::new);
+            if(!item.details.getString("description").contains(kind) || item.details.getInt("bytes")<1000)
+                throw new AssertionError("Missing release details");
+            String id=item.id;
+            int version=item.version;
+            installTest(activity,item,endpoint);
+            runOnMainSync(()->{
+                StudioSurface preview=new StudioSurface(activity,id,version);
+                org.mods.themes.ThemeDetails.show(activity,preview,id,item.manifest.optString("title"),
+                        item.manifest.optString("author"),version,item.details,false,2);
+                web=browser(preview);
+            });
+            waitFor("document.body?.dataset.ready==='true'");
+            waitFor("document.querySelector('#screen').width>100");
+            waitForIdleSync();
+            SystemClock.sleep(300);
+            if ("update".equals(phase) || "detail".equals(phase) || "rich".equals(phase)) capture(activity,"detail");
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            if (!StudioFiles.installed(activity,id,version))throw new AssertionError("Missing package");
+            String zh=shelf.getJSONObject(0).getString("sha256"),other=shelf.getJSONObject(1).getString("sha256");
+            if(!StudioFiles.faces(activity).keySet().containsAll(java.util.Arrays.asList(zh,other)))
+                throw new AssertionError("Not all fonts were imported");
+            if("update".equals(phase)) {
+                if(version<2 || !zh.equals(StudioFiles.choice(activity,id,true))
+                        || !other.equals(StudioFiles.choice(activity,id,false)))
+                    throw new AssertionError("Lost custom choices on update");
+                loadTheme(activity,id,version,true);
+            }
+            StudioFiles.reset(activity,id);
+            loadTheme(activity,id,version,false);
+            org.json.JSONObject rules=new org.json.JSONObject();
+            for(String role:StudioFiles.ROLES){
+                rules.put(role,new org.json.JSONObject().put("motion","slide_up").put("scale",1.25).put("font",other));
+            }
+            StudioFiles.saveRules(activity,id,rules);
+            loadTheme(activity,id,version,false);
+            waitFor("[...document.fonts].filter(f=>f.status==='loaded'&&f.family.startsWith('Role')).length===3");
+            if(StudioFiles.custom(activity,id))throw new AssertionError("Role changes reset author fonts");
+            if ("rich".equals(phase)) {
+                if(version<3)throw new AssertionError("Requires a rich-text release");
+                waitFor("document.querySelector('#screen').dataset.textMoving==='1'");
+                capture(activity,"roles");
+            }
+            StudioFiles.override(activity,id,zh,other);
+            loadTheme(activity,id,version,true);
+            StudioFiles.prepare(activity,endpoint,item,kind,java.util.Collections.emptyMap());
+            if(!other.equals(StudioFiles.choice(activity,id,false)))throw new AssertionError("Lost font preference");
+            resetTest(activity,item);
+            if(StudioFiles.custom(activity,id)||StudioFiles.rules(activity,id).length()!=0)throw new AssertionError("Restore failed");
+            loadTheme(activity,id,version,false);
+            Bundle status=new Bundle();
+            if("seed".equals(phase)){
+                StudioFiles.override(activity,id,zh,other);
+                if(!StudioFiles.preferences(activity).edit().commit())throw new AssertionError("Preference write failed");
+            }
+            status.putString("stream","STORE PASS "+kind+" v"+version+" "+id+" fonts=2 bytes="+item.details.getInt("bytes")+"\n");
+            sendStatus(2,status);
+            SystemClock.sleep(1900);
+        } finally {
+            javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(previous);
+        }
+    }
+
+    private void capture(StudioPreviewActivity activity,String name) throws Exception {
+        android.graphics.Bitmap screenshot=getUiAutomation().takeScreenshot();
+        if(screenshot==null)throw new AssertionError("No screenshot");
+        try(java.io.OutputStream out=activity.openFileOutput(name+"-"+kind+".png",0)){
+            screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+        } finally {screenshot.recycle();}
+    }
+
+    private void loadTheme(StudioPreviewActivity activity,String id,int version,boolean custom) throws Exception {
+        runOnMainSync(()->{
+            if(mounted!=null){
+                ((ViewGroup)mounted.getParent()).removeView(mounted);
+                mounted.release();
+            }
+            StudioSurface view=new StudioSurface(activity,id,version);
+            mounted=view;
+            ((ViewGroup)activity.getWindow().getDecorView()).addView(view,new ViewGroup.LayoutParams(-1,-1));
+            web=browser(view);
+        });
+        waitFor("document.body?.dataset.ready==='true'");
+        waitFor("[...document.fonts].filter(f=>f.status==='loaded' && f.family.startsWith('asset')).length===2");
+        if(custom)waitFor("[...document.fonts].filter(f=>f.status==='loaded' && f.family==='StudioOverride').length===2");
+        else waitFor("![...document.fonts].some(f=>f.family==='StudioOverride')");
+        waitFor("document.querySelector('#screen').width>100");
+    }
+
+    private void installTest(StudioPreviewActivity activity,ThemeFeed.Item item,String endpoint){
+        com.calendarmods.StudioStoreCheck.install(activity,item,endpoint);
+    }
+    private void resetTest(StudioPreviewActivity activity,ThemeFeed.Item item){
+        com.calendarmods.StudioStoreCheck.reset(activity,item);
     }
 
     @Override public void onStart() {
@@ -85,6 +207,7 @@ public final class StudioAcceptance extends Instrumentation {
             waitFor("window.studioResult");
             String metrics=evaluate("window.studioResult");
             if(!metrics.startsWith("[\"PASS\""))throw new AssertionError(metrics);
+            if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
                 Bundle ready=new Bundle();
                 ready.putString("stream","Open a local .mods file in the picker within 90 seconds.\n");
@@ -100,6 +223,7 @@ public final class StudioAcceptance extends Instrumentation {
         } catch(Throwable failure) {
             result.putString("stream","FAIL "+android.util.Log.getStackTraceString(failure));
         } finally {
+            if(mounted!=null)runOnMainSync(mounted::release);
             if(activity!=null)runOnMainSync(activity::finish);
             finish(result.getString("stream","").startsWith("PASS")?-1:0,result);
         }

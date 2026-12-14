@@ -45,9 +45,10 @@ internal fun TraditionalPaper(theme: CalendarTheme, data: CalendarData, wide: Bo
     val family = LocalCalendarFont.current
     val regular = resolver.resolve(family ?: FontFamily.Serif).value as Typeface
     val bold = resolver.resolve(family ?: FontFamily.SansSerif, FontWeight.Black).value as Typeface
-    val painter = remember(theme, data, almanac, regular, bold, palette, festival, icons, webArt, style.festive) {
+    val other = LocalOtherFont.current?.let { resolver.resolve(it).value as Typeface }
+    val painter = remember(theme, data, almanac, regular, bold, other, palette, festival, icons, webArt, style.festive) {
         TongShengPlate(data, almanac, Color(palette.ink).toArgb(), Color(palette.paper).toArgb(), regular, bold,
-            theme.renderer, icons, festival, webArt, style.festive)
+            theme.renderer, icons, festival, webArt, style.festive, other)
     }
     Canvas(Modifier.fillMaxSize().testTag("traditional-fields").semantics {
         contentDescription = "${theme.title}，${if (palette.dark) "深色" else "浅色"}，${festival?.title.orEmpty()}，${almanac.accessibility}"
@@ -69,7 +70,7 @@ internal class TongShengPlate(
     val data: CalendarData, val a: AlmanacDay, val ink: Int, val paper: Int,
     val regular: Typeface, val bold: Typeface,
     val variant: ThemeRenderer, val icons: AlmanacIcons, val festival: FestiveDay?,
-    val webArt: PeitaiyiArtwork?, val festiveEnabled: Boolean,
+    val webArt: PeitaiyiArtwork?, val festiveEnabled: Boolean, val other: Typeface? = null,
 ) {
     internal val p = Paint(Paint.ANTI_ALIAS_FLAG)
     internal lateinit var c: Canvas
@@ -96,7 +97,18 @@ internal class TongShengPlate(
         p.typeface = if (heavy) bold else regular; p.textSize = size
         p.color = if (inverse) paper else ink; p.style = Paint.Style.FILL
         val lines = value.split('\n')
-        val widest = lines.maxOfOrNull { p.measureText(it) }?.coerceAtLeast(1f) ?: 1f
+        val base = p.typeface
+        fun line(text: String, origin: Float? = null, yPos: Float = 0f): Float {
+            var width = 0f
+            scriptRuns(text) { start,end,chinese ->
+                p.typeface = if (chinese || other == null) base else other
+                if (origin != null) c.drawText(text,start,end,origin + width,yPos,p)
+                width += p.measureText(text,start,end)
+            }
+            p.typeface = base
+            return width
+        }
+        val widest = lines.maxOfOrNull { line(it) }?.coerceAtLeast(1f) ?: 1f
         val sample = lines.joinToString("").ifEmpty { "国" }
         val bounds = Rect()
         p.getTextBounds(sample, 0, sample.length, bounds)
@@ -108,21 +120,21 @@ internal class TongShengPlate(
         var baseline = y + (if (top) 0f else (h - bounds.height() - step * (lines.size - 1)) / 2) - bounds.top
         unstretched(y + h / 2) {
             lines.forEach {
-                c.drawText(it, if (left) x + 4 else x + (w - p.measureText(it)) / 2, baseline, p)
+                line(it, if (left) x + 4 else x + (w - line(it)) / 2, baseline)
                 baseline += step
             }
         }
     }
     /** One numeral size per plate: a two-digit day sets it, so 3 and 28 print at the same size. */
     internal fun daySize(maxWidth: Float, maxHeight: Float): Float {
-        p.typeface = Typeface.create(bold, 1000, false); p.textSize = 1000f
+        p.typeface = Typeface.create(other ?: bold, 1000, false); p.textSize = 1000f
         val reference = Rect(); p.getTextBounds("28", 0, 2, reference)
         return 1000f * min(maxWidth / reference.width().toFloat().coerceAtLeast(1f),
             maxHeight / reference.height().toFloat().coerceAtLeast(1f))
     }
     /** Prints the day at the shared size, optically centred in its box; no leading zeroes. */
     internal fun dayNumber(day: String, centerX: Float, top: Float, height: Float, maxWidth: Float) {
-        p.typeface = Typeface.create(bold, 1000, false); p.textSize = daySize(maxWidth, height); p.color = ink
+        p.typeface = Typeface.create(other ?: bold, 1000, false); p.textSize = daySize(maxWidth, height); p.color = ink
         val bounds = Rect(); p.getTextBounds(day, 0, day.length, bounds)
         c.drawText(day, centerX - bounds.exactCenterX(), top + (height - bounds.height()) / 2 - bounds.top, p)
     }

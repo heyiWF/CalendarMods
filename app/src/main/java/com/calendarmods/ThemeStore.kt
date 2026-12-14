@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -185,6 +186,9 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                 IconButton(onClick = { if (editing) { finishDrag(false); editing = false } else leavePage(onBack) },
                     modifier = Modifier.testTag("store-back")) { Icon(BackIcon, "返回") }
             }, actions = {
+                if (!editing && BuildConfig.THEME_ORIGIN.isNotEmpty()) TextButton(
+                    onClick = { org.mods.themes.StudioUi.shelf(context, BuildConfig.THEME_ORIGIN, "calendarmods") {} }
+                ) { Text("字体") }
                 if (!editing) TextButton(enabled = !interactionBusy && !savingFavorites,
                     onClick = { org.mods.themes.StudioPreviewActivity.open(context, "pro") },
                     modifier = Modifier.testTag("studio-preview")) { Text("预览") }
@@ -243,7 +247,17 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                                     .graphicsLayer {
                                         shadowElevation = elevation.dp.toPx()
                                         shape = RoundedCornerShape(14.dp); clip = true
-                                    }.background(theme.background)) {
+                                    }.background(theme.background).clickable(enabled = !editing && !interactionBusy) {
+                                        val item = inventory.remote?.feed?.items?.get(theme.id)?.takeIf { it.version == theme.version }
+                                        val hero = if (org.mods.themes.StudioFiles.installed(context,theme.id,theme.version))
+                                            org.mods.themes.StudioSurface(context,theme.id,theme.version)
+                                        else androidx.compose.ui.platform.ComposeView(context).apply {
+                                            setContent { data?.let { ThemeThumbnail(theme,it,inventory.previewImage(theme)) } }
+                                        }
+                                        org.mods.themes.ThemeDetails.show(context,hero,theme.id,theme.title,theme.author,
+                                            theme.version,item?.details ?: org.mods.themes.StudioFiles.info(context,theme.id,theme.version),
+                                            theme in CalendarTheme.entries,theme.fonts.size)
+                                    }) {
                                     data?.let { ThemeThumbnail(theme, it, inventory.previewImage(theme)) }
                                     if (editing && page == 2) {
                                         IconButton(onClick = {}, enabled = !interactionBusy && !tabMoving,

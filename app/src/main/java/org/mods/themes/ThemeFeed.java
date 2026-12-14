@@ -24,7 +24,7 @@ import java.util.function.IntConsumer;
 /** Bounded full snapshot. Never follow a URL supplied by a theme. All IO runs off the UI thread. */
 public final class ThemeFeed {
     public static final int MAX_BYTES = 1024 * 1024;
-    public final int revision;
+    public final int revision, schema;
     public final String json;
     public final Map<String, Item> items;
 
@@ -32,10 +32,22 @@ public final class ThemeFeed {
         public final String id, renderer;
         public final int version;
         public final boolean listed;
-        public final JSONObject manifest, assets;
+        public final JSONObject manifest, assets, details;
 
-        private Item(JSONObject row) throws JSONException {
-            only(row, "listed", "manifest", "assets");
+        private Item(JSONObject row, int schema) throws JSONException {
+            if (schema == 2) {
+                only(row, "listed", "manifest", "assets", "details");
+                details = row.getJSONObject("details");
+                only(details, "description", "updated", "bytes", "fonts", "design");
+                check(((String) details.get("description")).length() <= 1000);
+                check(((String) details.get("updated")).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"));
+                check(((String) details.get("design")).matches("(?:[a-f0-9]{64})?"));
+                int fonts = (Integer) details.get("fonts"), size = (Integer) details.get("bytes");
+                check(fonts >= 0 && fonts <= 8 && size > 0 && size <= 82 * MAX_BYTES);
+            } else {
+                only(row, "listed", "manifest", "assets");
+                details = new JSONObject();
+            }
             listed = (Boolean) row.get("listed");
             manifest = row.getJSONObject("manifest");
             assets = row.getJSONObject("assets");
@@ -47,24 +59,28 @@ public final class ThemeFeed {
     }
 
     public ThemeFeed(String product, String json, ThemeFeed previous) throws JSONException {
-        check(json.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES);
+        check(json.getBytes(StandardCharsets.UTF_8).length <= 2 * MAX_BYTES);
         JSONTokener tokens = new JSONTokener(json);
         JSONObject root = new JSONObject(tokens);
         check(tokens.nextClean() == 0);
         only(root, "product", "schemaVersion", "revision", "items");
-        check(product.equals(root.get("product")) && Integer.valueOf(1).equals(root.get("schemaVersion")));
+        schema = (Integer) root.get("schemaVersion");
+        check(product.equals(root.get("product")) && (schema == 1 || schema == 2));
+        check(schema == 2 || (previous == null || previous.schema == 1));
+        if (schema == 1) check(json.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES);
         revision = (Integer) root.get("revision");
         check(revision >= 0 && (previous == null || revision >= previous.revision));
         JSONArray rows = root.getJSONArray("items");
         check(rows.length() <= 200);
         Map<String, Item> entries = new LinkedHashMap<>();
         for (int i = 0; i < rows.length(); i++) {
-            Item item = new Item(rows.getJSONObject(i));
+            Item item = new Item(rows.getJSONObject(i), schema);
             check(entries.put(item.id, item) == null);
             Item old = previous == null ? null : previous.items.get(item.id);
             if (old != null) {
                 check(old.renderer.equals(item.renderer) && item.version >= old.version);
                 if (item.version == old.version) {
+                    if (previous.schema == schema) check(equal(old.details, item.details));
                     check(equal(old.manifest, item.manifest) && equal(old.assets, item.assets));
                 }
             }
@@ -72,7 +88,7 @@ public final class ThemeFeed {
         if (previous != null) {
             // Withdrawals are explicit. A truncated response must never evict local designs.
             check(entries.keySet().containsAll(previous.items.keySet()));
-            if (revision == previous.revision) check(equal(root, new JSONObject(previous.json)));
+            if (previous.schema == schema && revision == previous.revision) check(equal(root, new JSONObject(previous.json)));
         }
         this.json = json;
         items = Collections.unmodifiableMap(entries);
@@ -107,16 +123,18 @@ public final class ThemeFeed {
 
     public static ThemeFeed fetch(String origin, String product, ThemeFeed previous)
             throws IOException, JSONException {
-        String etag = previous == null ? null : "\"" + product + "-" + previous.revision + "\"";
-        byte[] data = get(origin, "/v1/catalog", MAX_BYTES, etag, null);
+        String etag = previous == null || previous.schema < 2 ? null : "\"" + product + "-v2-" + previous.revision + "\"";
+        byte[] data = get(origin, "/v2/catalog", 2 * MAX_BYTES, etag, null);
         if (data == null) return previous;
         String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
-        return new ThemeFeed(product, text, previous);
+        ThemeFeed result = new ThemeFeed(product, text, previous);
+        check(result.schema == 2);
+        return result;
     }
 
     public static byte[] asset(String origin, String digest, int bytes, IntConsumer progress)
             throws IOException {
-        check(digest.matches("[0-9a-f]{64}") && bytes > 0 && bytes <= 16 * 1024 * 1024);
+        check(digest.matches("[0-9a-f]{64}") && bytes > 0 && bytes <= 24 * 1024 * 1024);
         byte[] data = get(origin, "/v1/assets/" + digest, bytes, null, progress);
         if (data.length != bytes || !sha256(data).equals(digest)) throw new IOException("Asset integrity failure");
         return data;
@@ -132,7 +150,7 @@ public final class ThemeFeed {
         } catch (NoSuchAlgorithmException e) { throw new AssertionError(e); }
     }
 
-    private static byte[] get(String origin, String path, int limit, String etag, IntConsumer progress)
+    static byte[] get(String origin, String path, int limit, String etag, IntConsumer progress)
             throws IOException {
         URL url = new URL(origin + path);
         check("https".equals(url.getProtocol()) && url.getUserInfo() == null && !url.getHost().isEmpty());

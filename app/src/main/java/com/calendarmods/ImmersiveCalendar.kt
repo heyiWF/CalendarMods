@@ -56,7 +56,14 @@ fun ImmersiveCalendar(theme: CalendarTheme, data: CalendarData, onExit: () -> Un
             // Consume motion after touch slop so a slow swipe cannot become a long press.
             detectDragGestures { change, _ -> change.consume() }
         })) {
-        if (style.interactive) InteractiveCalendar(theme, data, animateDay, style.pageAnimation) { displayedDate = it }
+        if (org.mods.themes.StudioFiles.installed(androidx.compose.ui.platform.LocalContext.current,theme.id,theme.version)) {
+            val host = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.runtime.key(theme.id, theme.version, style.scriptFaces, org.mods.themes.StudioFiles.rules(host,theme.id).toString()) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { org.mods.themes.StudioSurface(it,theme.id,theme.version) },
+                    modifier = Modifier.fillMaxSize(),onRelease = { it.release() },update = {})
+            }
+        } else if (style.interactive) InteractiveCalendar(theme, data, animateDay, style.pageAnimation) { displayedDate = it }
         else MidnightPaper(theme, data, animateDay && style.pageAnimation)
     }
 }
@@ -67,7 +74,16 @@ internal fun CalendarPaper(theme: CalendarTheme, data: CalendarData, modifier: M
     val environment = LocalAlmanacEnvironment.current
     val paper = Color(if (theme.renderer.isTongSheng) almanacPalette(theme, style, environment.minute, environment.ambientDark, almanacDefaultIsRed(data, style)).paper else theme.surfaces.paper)
     val fontId = theme.resolveFont(style.fontId)
-    CompositionLocalProvider(LocalCalendarFont provides LocalThemeFonts.current[theme.id]?.get(fontId)) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scripts = remember(context,style.scriptFaces) {
+        style.scriptFaces?.let {
+            fun face(key: String) = FontFamily(org.mods.themes.StudioFiles.typeface(context,key) ?: android.graphics.Typeface.DEFAULT)
+            face(it.chinese) to face(it.other)
+        }
+    }
+    val author = LocalThemeFonts.current[theme.id]?.get(fontId)
+    CompositionLocalProvider(LocalCalendarFont provides (scripts?.first ?: author ?: FontFamily.Default),
+        LocalOtherFont provides scripts?.second) {
         Box(modifier.fillMaxSize().background(paper)) {
             // Hidden navigation bars reserve no space. Read only physical obstructions and the
             // desktop caption bar at layout time, so resizing never uses stale composition padding.
@@ -127,7 +143,7 @@ private fun BigDay(data: CalendarData, modifier: Modifier, family: FontFamily = 
     weight: FontWeight = FontWeight.Bold, color: Color = PaperInk) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val fontSize = min(maxWidth.value * .72f, maxHeight.value * .9f) / LocalDensity.current.fontScale
-        Text(data.day, color = color, fontSize = fontSize.sp, fontFamily = LocalCalendarFont.current ?: family, fontWeight = weight,
+        Text(themedText(data.day), color = color, fontSize = fontSize.sp, fontFamily = LocalCalendarFont.current ?: family, fontWeight = weight,
             maxLines = 1, softWrap = false, modifier = Modifier.testTag("immersive-day"),
             style = TextStyle(lineHeight = fontSize.sp, platformStyle = PlatformTextStyle(includeFontPadding = false)))
     }

@@ -30,7 +30,10 @@ internal data class ThemeInventory(
     val downloadsEnabled: Boolean = BuildConfig.THEME_ORIGIN.isNotEmpty(),
 ) {
     // Keep the snapshot for revision checks, but never offer unavailable files in a local build.
-    val offers = remote?.offers.orEmpty().filterValues { it.listed && (downloadsEnabled || it.assets.isEmpty()) }
+    val offers = remote?.offers.orEmpty().filterValues { offer ->
+        val needsDesign = !remote?.feed?.items?.get(offer.theme.id)?.details?.optString("design").isNullOrEmpty()
+        offer.listed && (downloadsEnabled || (offer.assets.isEmpty() && !needsDesign))
+    }
     val local = (CalendarTheme.entries + installed.map { it.theme }).associateBy { it.id }
     val catalog: List<CalendarTheme> = local.values + offers.values.map { it.theme }.filter { it.id !in local }
     val recommended = CalendarTheme.entries + offers.values.map { it.theme }
@@ -48,6 +51,7 @@ internal data class ThemeInventory(
  * Publication changes the observable inventory only after the atomic index is committed.
  */
 internal class ThemeRepository private constructor(context: Context) {
+    private val app = context.applicationContext as android.app.Application
     private val directory = File(context.filesDir, "themes-v1").apply { mkdirs() }
     private val index = AtomicFile(File(directory, "index.json"))
     private val mutex = Mutex()
@@ -65,7 +69,7 @@ internal class ThemeRepository private constructor(context: Context) {
         refreshMutex.withLock {
             val previous = inventory.value.remote?.feed
             val next = ThemeFeed.fetch(BuildConfig.THEME_ORIGIN, RemoteThemes.PRODUCT, previous)
-            if (previous?.revision == next.revision) return@withLock false
+            if (previous?.schema == next.schema && previous.revision == next.revision) return@withLock false
             publish(RemoteThemes(next))
             true
         }
@@ -84,6 +88,10 @@ internal class ThemeRepository private constructor(context: Context) {
             return
         }
         val assets = offer.acquire(report)
+        val entry = snapshot.remote?.feed?.items?.get(id) ?: error("缺少主题版本")
+        withContext(Dispatchers.IO) {
+            org.mods.themes.StudioFiles.prepare(app, BuildConfig.THEME_ORIGIN, entry, "pro", assets)
+        }
         installPackage(ThemeManifest.encode(offer.theme), assets["image"],
             offer.theme.fonts.associate { it.id to assets.getValue("font." + it.id) }, offer)
     }

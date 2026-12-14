@@ -48,7 +48,8 @@ internal data class ThemeStyle(val imagePath: String? = null, val fill: ImageFil
     val fontId: String? = null, val pageAnimation: Boolean = true, val interactive: Boolean = false,
     val ink: AlmanacInk = AlmanacInk.DEFAULT, val dark: Boolean = false,
     val scheduledDark: Boolean = false, val darkStart: Int = 22 * 60, val darkEnd: Int = 7 * 60,
-    val ambientDark: Boolean = false, val festive: Boolean = true)
+    val ambientDark: Boolean = false, val festive: Boolean = true,
+    val scriptFaces: ScriptFaces? = null)
 internal fun CalendarTheme.defaultStyle() = ThemeStyle(
     fill = ImageFill.entries.single { it.name.lowercase() == defaultFill },
     pageAnimation = defaultPageAnimation, interactive = defaultInteractive, festive = defaultFestive,
@@ -78,7 +79,8 @@ internal class ThemeStyleStore(private val context: Context) {
             preferences.getBoolean("$key.dark", false), preferences.getBoolean("$key.dark_schedule", false),
             preferences.getInt("$key.dark_start", 1320).coerceIn(0, 1439),
             preferences.getInt("$key.dark_end", 420).coerceIn(0, 1439),
-            preferences.getBoolean("$key.dark_ambient", false), preferences.getBoolean("$key.festive", theme.defaultFestive))
+            preferences.getBoolean("$key.dark_ambient", false), preferences.getBoolean("$key.festive", theme.defaultFestive),
+            ScriptFaces.read(context,key))
     }
     fun save(theme: CalendarTheme, style: ThemeStyle) {
         val previous = read(theme)
@@ -108,6 +110,7 @@ internal class ThemeStyleStore(private val context: Context) {
     }
 
     fun reset(theme: CalendarTheme) {
+        org.mods.themes.StudioFiles.reset(context,theme.id)
         preferences.edit(commit = true) {
             remove("${theme.id}.image"); remove("${theme.id}.fill")
             remove("${theme.id}.font")
@@ -184,6 +187,7 @@ internal fun ThemeImage(theme: CalendarTheme, modifier: Modifier) {
 @Composable
 internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: ThemeStyleStore,
     onChange: (ThemeStyle) -> Unit, onResetImage: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var dismissing by remember { mutableStateOf(false) }
@@ -212,8 +216,27 @@ internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: The
         modifier = Modifier.testTag("theme-style-sheet").semantics { testTagsAsResourceId = true }) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("style-scroll")
-                .padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                .padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) controls@{
                 Text("${theme.title.substringBefore(" · ")}样式", style = MaterialTheme.typography.headlineSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(enabled = !importing, onClick = {
+                        org.mods.themes.StudioUi.fonts(context,theme.id,BuildConfig.THEME_ORIGIN,"calendarmods") {
+                            onChange(style.copy(fontId = null, scriptFaces = ScriptFaces.read(context,theme.id)))
+                            onDismiss()
+                        }
+                    }) { Text("主题文字") }
+                    TextButton(enabled = !importing, onClick = {
+                        org.mods.themes.StudioUi.confirmReset(context) {
+                            store.reset(theme)
+                            onChange(store.read(theme))
+                            scope.launch { withContext(Dispatchers.IO) { store.discard(style.imagePath) } }
+                        }
+                    }, modifier = Modifier.testTag("reset-style")) { Text("恢复默认") }
+                }
+                if (org.mods.themes.StudioFiles.installed(context, theme.id, theme.version)) {
+                    Text("可按中文与非中文更换字体，或展开时间、日期和辅助文字，分别设置字体、大小和切换动画。")
+                    return@controls
+                }
                 StyleSwitch("翻页动画", "日期切换时播放动画；关闭后直接切换。",
                     style.pageAnimation, !importing, "page-animation") { onChange(style.copy(pageAnimation = it)) }
                 StyleSwitch("交互式日历",
@@ -227,7 +250,7 @@ internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: The
                 }
                 val imageSetting = theme.settings.filterIsInstance<ThemeSetting.Image>().singleOrNull()
                 val fillSetting = theme.settings.filterIsInstance<ThemeSetting.Choice>().singleOrNull { it.key == "fill" }
-                if (theme.fonts.isNotEmpty()) {
+                if (theme.fonts.isNotEmpty() && style.scriptFaces == null) {
                     Text("日历字体", style = MaterialTheme.typography.titleMedium)
                     val defaultTitle = theme.fonts.firstOrNull { it.id == theme.defaultFont }?.title ?: "模板原字体"
                     val choices = listOf(null to "跟随主题默认 · $defaultTitle", "template" to "模板原字体") +
