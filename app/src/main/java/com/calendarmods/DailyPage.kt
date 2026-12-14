@@ -295,7 +295,10 @@ internal class DailyPage(
 
     // ------------------------------------------------------------------ almanac
 
-    // A blank 宜 column in 每日通胜 (e.g. Lunar New Year) implies no adverse verdict.
+    // A standalone eight-character verdict occupies both rows. Keep any actual activities.
+    private val warning = data.avoids.singleOrNull()?.takeIf {
+        data.fromMasterSung && data.recommends.isEmpty() && it.length == 8 && it.endsWith("大事勿用")
+    }
     private val suitable = data.recommends.ifEmpty { listOf(if (data.fromMasterSung) "无" else "诸事不宜") }
     private val avoid = data.avoids.ifEmpty { listOf("无") }
 
@@ -305,6 +308,20 @@ internal class DailyPage(
      */
     private fun almanac(p: Plate, layout: Layout) {
         var y = layout.almanacY
+        if (warning != null) {
+            val size = layout.chipSize
+            val h = almanacRow(p, layout, "宜", emptyList(), green, y)
+            val secondY = y + h + ALMANAC_GAP * layout.scale
+            almanacRow(p, layout, "忌", emptyList(), red, secondY)
+            val x = chipRect.right + size * .6f
+            val w = size * 5.2f
+            chipRect.set(x, y, x + w, secondY + h)
+            p.paint.color = 0xFFFFD54F.toInt()
+            p.canvas.drawRoundRect(chipRect, h * .3f, h * .3f, p.paint)
+            p.text(warning.take(4), x, y, w, h, size, android.graphics.Color.BLACK, bold = true)
+            p.text(warning.drop(4), x, secondY, w, h, size, android.graphics.Color.BLACK, bold = true)
+            return
+        }
         y += almanacRow(p, layout, "宜", suitable, green, y)
         y += ALMANAC_GAP * layout.scale
         almanacRow(p, layout, "忌", avoid, red, y)
@@ -323,6 +340,7 @@ internal class DailyPage(
         p.canvas.drawRoundRect(chipRect, radius, radius, p.paint)
         p.text(label, layout.almanacX, top, chipW, chipH, chipSize, onAccent,
             align = ALIGN_CENTER, typeface = p.bold)
+        if (items.isEmpty()) return chipH
 
         val textX = layout.almanacX + chipW + chipSize * .6f
         val textW = (layout.almanacX + layout.almanacW - textX).coerceAtLeast(1f)
@@ -352,6 +370,7 @@ internal class DailyPage(
     }
 
     private fun almanacHeight(p: Plate, layout: Layout): Float {
+        if (warning != null) return 2f * layout.chipSize * 1.55f + ALMANAC_GAP * layout.scale
         val chipW = p.advance("宜", layout.chipSize, p.bold) + layout.chipSize * .95f
         val textW = (layout.almanacW - chipW - layout.chipSize * .6f).coerceAtLeast(1f)
         val lineHeight = layout.itemSize * 1.42f

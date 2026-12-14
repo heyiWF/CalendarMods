@@ -36,9 +36,9 @@ class CompatAcceptance : Instrumentation() {
             val external = targetContext.getExternalFilesDir(null)?.let { File(it, "acceptance") }
             val output = external?.takeIf { (it.isDirectory || it.mkdirs()) && it.canWrite() }
                 ?: File(targetContext.filesDir, "acceptance").apply { check(isDirectory || mkdirs()) }
-            val data = CalendarData.create(PlainDate.of(2026, 11, 6))
+            val data = CalendarData.create(PlainDate.of(2026, 12, 16))
             check(data.fromMasterSung && data.recommends.isEmpty() &&
-                data.avoids == listOf("日值四绝大事勿用")) { "Missing bundled almanac warning" }
+                data.avoids == listOf("日值岁破大事勿用")) { "Missing bundled almanac warning" }
             check(CalendarData.create(PlainDate.of(2028, 1, 31)).avoids == listOf("动土", "开渠", "栽种"))
             check(!CalendarData.create(PlainDate.of(2028, 2, 1)).fromMasterSung)
             checks += "the APK reads Master Sung entries and falls back after the last published day"
