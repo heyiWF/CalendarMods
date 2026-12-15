@@ -106,6 +106,9 @@ public final class ThemeDetails {
         hero.setBackground(panel(c,night(c)?0xff3e3654:0xffe8e4fd));
         hero.setClipToOutline(true);
         hero.addView(preview,new FrameLayout.LayoutParams(-1,-1));
+        if (!info.optString("design").isEmpty()) {
+            hero.addView(new StudioThumbnail(c,id,version,info),new FrameLayout.LayoutParams(-1,-1));
+        }
         ScrollView scroll=new ScrollView(c);
         LinearLayout column=new LinearLayout(c);
         column.setOrientation(LinearLayout.VERTICAL);

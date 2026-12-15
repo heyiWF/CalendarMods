@@ -86,8 +86,17 @@ public final class StudioFiles {
         Map<String, byte[]> supplied = new HashMap<>();
         for (byte[] value : existing.values()) supplied.put(ThemeFeed.sha256(value), value);
         TreeSet<String> needed = new TreeSet<>();
-        for(int i=0;i<layers.length();i++) {
-            JSONObject layer=layers.getJSONObject(i);
+        JSONArray allLayers = new JSONArray();
+        for (int i=0;i<layers.length();i++) allLayers.put(layers.getJSONObject(i));
+        if(doc.has("landscape")){
+            JSONObject wide=doc.getJSONObject("landscape");
+            JSONArray alternate=wide.getJSONArray("layers");
+            check(alternate.length()<=160 && doc.getInt("width")<doc.getInt("height")
+                    && wide.getInt("width")>wide.getInt("height"));
+            for(int i=0;i<alternate.length();i++) allLayers.put(alternate.getJSONObject(i));
+        }
+        for(int i=0;i<allLayers.length();i++) {
+            JSONObject layer=allLayers.getJSONObject(i);
             if(layer.has("runs")){
                 JSONArray runs=layer.getJSONArray("runs");
                 check(runs.length()<=256);
@@ -134,6 +143,8 @@ public final class StudioFiles {
             store(context,origin,hash,size,title,supplied);
         }
         check(count==item.details.getInt("fonts"));
+        StudioThumbnail.cache(context,doc,digest);
+        doc.remove("previews");
         JSONObject meta=new JSONObject().put("doc",doc).put("kind",kind).put("resources",resources);
         byte[] header=meta.toString().getBytes(StandardCharsets.UTF_8);
         check(header.length<=MIB);

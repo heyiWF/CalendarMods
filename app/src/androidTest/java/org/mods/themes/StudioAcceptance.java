@@ -174,6 +174,42 @@ public final class StudioAcceptance extends Instrumentation {
         com.calendarmods.StudioStoreCheck.reset(activity,item);
     }
 
+    private void checkThumbnails(StudioPreviewActivity activity) throws Exception {
+        org.json.JSONObject images=new org.json.JSONObject();
+        for(String key:new String[]{"portrait","landscape"}){
+            boolean wide="landscape".equals(key);
+            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(wide?48:24,wide?24:48,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,out);
+            images.put(key,android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP));
+        }
+        org.json.JSONObject design=new org.json.JSONObject().put("previews",images);
+        String hash=ThemeFeed.sha256(design.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        StudioThumbnail.cache(activity,design,hash);
+        org.json.JSONObject details=new org.json.JSONObject().put("design",hash);
+        for(boolean wide:new boolean[]{false,true}){
+            android.content.res.Configuration config=new android.content.res.Configuration();
+            config.orientation=wide?android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    :android.content.res.Configuration.ORIENTATION_PORTRAIT;
+            StudioThumbnail[] view=new StudioThumbnail[1];
+            runOnMainSync(()->{
+                view[0]=new StudioThumbnail(activity.createConfigurationContext(config),"example",1,details);
+                activity.addContentView(view[0],new ViewGroup.LayoutParams(64,64));
+            });
+            boolean[] matched={false};
+            for(int i=0;i<100 && !matched[0];i++){
+                SystemClock.sleep(50);
+                runOnMainSync(()->{
+                    android.graphics.drawable.Drawable art=((android.widget.ImageView)view[0].getChildAt(0)).getDrawable();
+                    matched[0]=art!=null && wide==(art.getIntrinsicWidth()>art.getIntrinsicHeight());
+                });
+            }
+            runOnMainSync(()->((ViewGroup)view[0].getParent()).removeView(view[0]));
+            if(!matched[0])throw new AssertionError("Wrong store preview, landscape="+wide);
+        }
+    }
+
     @Override public void onStart() {
         Bundle result=new Bundle();
         StudioPreviewActivity activity=null;
@@ -207,6 +243,7 @@ public final class StudioAcceptance extends Instrumentation {
             waitFor("window.studioResult");
             String metrics=evaluate("window.studioResult");
             if(!metrics.startsWith("[\"PASS\""))throw new AssertionError(metrics);
+            checkThumbnails(activity);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
                 Bundle ready=new Bundle();

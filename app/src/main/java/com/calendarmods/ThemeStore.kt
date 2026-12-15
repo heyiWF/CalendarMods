@@ -279,6 +279,15 @@ internal fun ThemeStore(inventory: ThemeInventory, data: CalendarData?, busy: Bo
                                             theme in CalendarTheme.entries,theme.fonts.size)
                                     }) {
                                     data?.let { ThemeThumbnail(theme, it, inventory.previewImage(theme)) }
+                                    inventory.remote?.feed?.items?.get(theme.id)?.takeIf {
+                                        it.version == theme.version && it.details.optString("design").isNotEmpty()
+                                    }?.let { item ->
+                                        androidx.compose.runtime.key(theme.id, item.version) {
+                                            androidx.compose.ui.viewinterop.AndroidView(
+                                                factory = { org.mods.themes.StudioThumbnail(it,theme.id,item.version,item.details) },
+                                                modifier = Modifier.fillMaxSize())
+                                        }
+                                    }
                                     if (editing && page == 2) {
                                         IconButton(onClick = {}, enabled = !interactionBusy && !tabMoving,
                                             modifier = Modifier.align(Alignment.TopStart).size(48.dp)
