@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 public final class StudioAcceptance extends Instrumentation {
     private String kind, endpoint, cert, phase;
     private StudioSurface mounted;
-    private boolean interactive;
+    private boolean interactive, checkInternet;
     private WebView web;
 
     @Override public void onCreate(Bundle args) {
@@ -22,6 +22,7 @@ public final class StudioAcceptance extends Instrumentation {
         kind=args==null?"clock":args.getString("kind","clock");
         interactive=args!=null && "true".equals(args.getString("interactive"));
         if (args!=null) { phase=args.getString("phase"); endpoint=args.getString("endpoint"); cert=args.getString("cert"); }
+        checkInternet=args!=null && "true".equals(args.getString("checkInternet"));
         start();
     }
 
@@ -172,6 +173,24 @@ public final class StudioAcceptance extends Instrumentation {
     }
     private void resetTest(StudioPreviewActivity activity,ThemeFeed.Item item){
         com.calendarmods.StudioStoreCheck.reset(activity,item);
+    }
+
+    /** Optional online smoke test. Hide Android network metadata without changing the device. */
+    private void checkNetworkFallback(StudioPreviewActivity activity) throws Exception {
+        android.content.Context restricted = new android.content.ContextWrapper(activity) {
+            @Override public Object getSystemService(String name) {
+                if (CONNECTIVITY_SERVICE.equals(name)) throw new SecurityException("No network metadata");
+                return super.getSystemService(name);
+            }
+        };
+        long end = SystemClock.elapsedRealtime() + 24000;
+        do {
+            String state = new String(StudioDeviceStatus.snapshot(restricted, true),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            if ("other".equals(new org.json.JSONObject(state).getString("network"))) return;
+            SystemClock.sleep(500);
+        } while (SystemClock.elapsedRealtime() < end);
+        throw new AssertionError("No successful HTTPS connectivity check");
     }
 
     private void checkInstalledStatus(StudioPreviewActivity activity, boolean textOnly) throws Exception {
@@ -326,6 +345,7 @@ public final class StudioAcceptance extends Instrumentation {
             checkThumbnails(activity);
             checkInstalledStatus(activity, false);
             checkInstalledStatus(activity, true);
+            if (checkInternet) checkNetworkFallback(activity);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
                 Bundle ready=new Bundle();

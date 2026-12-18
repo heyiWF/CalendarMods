@@ -104,7 +104,8 @@ public final class StudioPreviewActivity extends ComponentActivity {
                     try {
                         if ("status.json".equals(name)) {
                             return new WebResourceResponse("application/json", "UTF-8",
-                                    new ByteArrayInputStream(StudioDeviceStatus.snapshot(view.getContext())));
+                                    new ByteArrayInputStream(StudioDeviceStatus.snapshot(view.getContext(),
+                                            !"battery".equals(url.getEncodedQuery()))));
                         }
                         if(id!=null && "installed.mods".equals(name))
                             return new WebResourceResponse("application/octet-stream", null,

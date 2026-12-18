@@ -11,9 +11,13 @@ import java.nio.charset.StandardCharsets;
 
 /** Requested only by visible status layers on WebView's request thread. No network identifiers. */
 final class StudioDeviceStatus {
+    private static final StudioConnectivity connectivity = new StudioConnectivity(
+            java.util.concurrent.ForkJoinPool.commonPool(), android.os.SystemClock::elapsedRealtime,
+            StudioConnectivity::checkInternet);
+
     private StudioDeviceStatus() {}
 
-    static byte[] snapshot(Context context) {
+    static byte[] snapshot(Context context, boolean includeNetwork) {
         int percent = -1;
         boolean charging = false;
         try {
@@ -28,31 +32,36 @@ final class StudioDeviceStatus {
         } catch (RuntimeException unavailable) {
             // A missing battery or restricted broadcast must not mask connectivity.
         }
-        String json = "{\"network\":\"" + network(context) + "\",\"battery\":" + percent
+        String json = "{\"network\":\"" + (includeNetwork ? network(context) : "unknown") + "\",\"battery\":" + percent
                 + ",\"charging\":" + charging + "}";
         return json.getBytes(StandardCharsets.UTF_8);
     }
 
     private static String network(Context context) {
+        Network active = null;
         try {
             ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
-            if (manager == null) return "unknown";
-            Network active = manager.getActiveNetwork();
-            if (active == null) return "offline";
-            NetworkCapabilities caps = manager.getNetworkCapabilities(active);
-            if (caps == null) return "unknown";
-            if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return "offline";
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "ethernet";
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                int dbm = caps.getSignalStrength();
-                if (dbm != Integer.MIN_VALUE && dbm < -75) return "weak";
-                if (dbm != Integer.MIN_VALUE && dbm < -60) return "fair";
-                return "wifi";
+            if (manager != null) {
+                active = manager.getActiveNetwork();
+                if (active == null) return "offline";
+                NetworkCapabilities caps = manager.getNetworkCapabilities(active);
+                if (caps != null) {
+                    if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                            || caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) return "offline";
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "ethernet";
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                        int dbm = caps.getSignalStrength();
+                        if (dbm != Integer.MIN_VALUE && dbm < -75) return "weak";
+                        if (dbm != Integer.MIN_VALUE && dbm < -60) return "fair";
+                        return "wifi";
+                    }
+                    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "mobile";
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return "other";
+                }
             }
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "mobile";
-            return "other";
         } catch (RuntimeException unavailable) {
-            return "unknown";
+            // Some devices restrict access to network metadata even when HTTPS works.
         }
+        return connectivity.online(active) ? "other" : "offline";
     }
 }
