@@ -32,7 +32,7 @@ import java.util.Set;
 public final class StudioPreviewActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final Set<String> ASSETS = new HashSet<>(Arrays.asList(
-            "player.html", "player.js", "render.js", "templates.js", "pack.js",
+            "player.html", "player.js", "status.js", "status-paths.js", "render.js", "templates.js", "pack.js",
             "typography.js", "element-spec.js", "elements.js", "material-shapes.js", "contour.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
     private WebView preview;
     private ValueCallback<Uri[]> selection;
@@ -102,6 +102,10 @@ public final class StudioPreviewActivity extends ComponentActivity {
                         && HOST.equals(url.getAuthority())
                         && ("/studio/" + name).equals(url.getEncodedPath())) {
                     try {
+                        if ("status.json".equals(name)) {
+                            return new WebResourceResponse("application/json", "UTF-8",
+                                    new ByteArrayInputStream(StudioDeviceStatus.snapshot(view.getContext())));
+                        }
                         if(id!=null && "installed.mods".equals(name))
                             return new WebResourceResponse("application/octet-stream", null,
                                     StudioFiles.open(view.getContext(),id,version));

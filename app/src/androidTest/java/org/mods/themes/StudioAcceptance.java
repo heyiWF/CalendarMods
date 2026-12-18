@@ -174,6 +174,65 @@ public final class StudioAcceptance extends Instrumentation {
         com.calendarmods.StudioStoreCheck.reset(activity,item);
     }
 
+    private void checkInstalledStatus(StudioPreviewActivity activity) throws Exception {
+        String id = "remote.status." + java.util.UUID.randomUUID();
+        java.io.File directory = StudioFiles.folder(activity);
+        if (!directory.isDirectory() && !directory.mkdirs()) throw new AssertionError("Status fixture directory");
+        java.io.File header = StudioFiles.header(activity, id, 1);
+        org.json.JSONObject doc = new org.json.JSONObject()
+                .put("schema", 1).put("width", 240).put("height", 120).put("dpi", 160)
+                .put("background", "#000000").put("accent", "#ffffff")
+                .put("locale", "en-US").put("mode", "fit");
+        org.json.JSONArray layers = new org.json.JSONArray();
+        for (String indicator : new String[]{"battery", "network"}) {
+            layers.put(new org.json.JSONObject().put("kind", "status").put("indicator", indicator)
+                    .put("id", indicator).put("x", layers.length() * 120).put("y", 0)
+                    .put("w", 120).put("h", 120).put("iconSet", "lucide").put("fill", "#ffffff"));
+        }
+        doc.put("layers", layers);
+        String meta = new org.json.JSONObject().put("doc", doc).put("kind", kind)
+                .put("resources", new org.json.JSONObject()).toString();
+        WebView previous = web;
+        try {
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(header)) {
+                out.write(meta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            runOnMainSync(() -> {
+                mounted = new StudioSurface(activity, id, 1);
+                activity.addContentView(mounted, new ViewGroup.LayoutParams(480, 240));
+                web = browser(mounted);
+            });
+            waitFor("document.body?.dataset.ready==='true'");
+            // Compare the installed surface with a fresh device snapshot, including
+            // fallback on unavailable devices. Require a second automatic refresh.
+            waitFor("performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/status.json')).length>=2");
+            evaluate("(async()=>{const {draw}=await import(new URL('./render.js',document.baseURI).href);"
+                    + "const state=await (await fetch('./status.json')).json();"
+                    + "const actual=document.querySelector('#screen'), expected=document.createElement('canvas');"
+                    + "expected.width=actual.width;expected.height=actual.height;"
+                    + "draw(expected.getContext('2d')," + doc + ",{width:actual.width,height:actual.height,"
+                    + "dpi:160*devicePixelRatio},new Date(),new Map(),false,state);"
+                    + "const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;"
+                    + "const a=pixels(actual),b=pixels(expected);let ink=0,diff=0;"
+                    + "for(let i=0;i<a.length;i+=4){ink+=b[i];diff+=Math.abs(a[i]-b[i])}"
+                    + "window.statusTest=ink>0&&diff/ink<0.03?'pass':JSON.stringify({ink,diff,state})"
+                    + "})().catch(e=>window.statusTest=String(e))");
+            waitFor("window.statusTest");
+            if (!"true".equals(evaluate("window.statusTest==='pass'")))
+                throw new AssertionError(evaluate("window.statusTest"));
+        } finally {
+            runOnMainSync(() -> {
+                if (mounted != null) {
+                    ((ViewGroup) mounted.getParent()).removeView(mounted);
+                    mounted.release();
+                    mounted = null;
+                }
+                web = previous;
+            });
+            if (!header.delete() && header.exists()) throw new AssertionError("Status fixture cleanup");
+        }
+    }
+
     private void checkThumbnails(StudioPreviewActivity activity) throws Exception {
         org.json.JSONObject images=new org.json.JSONObject();
         for(String key:new String[]{"portrait","landscape"}){
@@ -220,6 +279,9 @@ public final class StudioAcceptance extends Instrumentation {
             View root=activity.getWindow().getDecorView();
             runOnMainSync(()->web=browser(root));
             waitFor("document.querySelector('#presets')?.options.length===4");
+            evaluate("fetch('./status.json',{cache:'no-store'}).then(r=>r.json()).then(s=>window.testStatus=s)");
+            waitFor("Number.isInteger(window.testStatus?.battery) && typeof window.testStatus.charging==='boolean' "
+                    + "&& ['unknown','offline','ethernet','weak','fair','wifi','mobile','other'].includes(window.testStatus.network)");
             String select="document.querySelector('#presets')";
             for(int i=0;i<4;i++){
                 evaluate(select+".selectedIndex="+i+";"+select+".dispatchEvent(new Event('change'))");
@@ -244,6 +306,7 @@ public final class StudioAcceptance extends Instrumentation {
             String metrics=evaluate("window.studioResult");
             if(!metrics.startsWith("[\"PASS\""))throw new AssertionError(metrics);
             checkThumbnails(activity);
+            checkInstalledStatus(activity);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
                 Bundle ready=new Bundle();
