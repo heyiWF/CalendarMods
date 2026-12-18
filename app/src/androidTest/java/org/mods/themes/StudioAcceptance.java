@@ -174,7 +174,7 @@ public final class StudioAcceptance extends Instrumentation {
         com.calendarmods.StudioStoreCheck.reset(activity,item);
     }
 
-    private void checkInstalledStatus(StudioPreviewActivity activity) throws Exception {
+    private void checkInstalledStatus(StudioPreviewActivity activity, boolean textOnly) throws Exception {
         String id = "remote.status." + java.util.UUID.randomUUID();
         java.io.File directory = StudioFiles.folder(activity);
         if (!directory.isDirectory() && !directory.mkdirs()) throw new AssertionError("Status fixture directory");
@@ -184,10 +184,17 @@ public final class StudioAcceptance extends Instrumentation {
                 .put("background", "#000000").put("accent", "#ffffff")
                 .put("locale", "en-US").put("mode", "fit");
         org.json.JSONArray layers = new org.json.JSONArray();
-        for (String indicator : new String[]{"battery", "network"}) {
-            layers.put(new org.json.JSONObject().put("kind", "status").put("indicator", indicator)
-                    .put("id", indicator).put("x", layers.length() * 120).put("y", 0)
-                    .put("w", 120).put("h", 120).put("iconSet", "lucide").put("fill", "#ffffff"));
+        if (textOnly) {
+            // No status icon. The field itself must trigger the device refresh.
+            layers.put(new org.json.JSONObject().put("kind", "field").put("id", "reading")
+                    .put("format", "{电量百分比} · {网络状态}").put("size", 22).put("overflow", "shrink")
+                    .put("x", 0).put("y", 0).put("w", 240).put("h", 120).put("fill", "#ffffff"));
+        } else {
+            for (String indicator : new String[]{"battery", "network"}) {
+                layers.put(new org.json.JSONObject().put("kind", "status").put("indicator", indicator)
+                        .put("id", indicator).put("x", layers.length() * 120).put("y", 0)
+                        .put("w", 120).put("h", 120).put("iconSet", "lucide").put("fill", "#ffffff"));
+            }
         }
         doc.put("layers", layers);
         String meta = new org.json.JSONObject().put("doc", doc).put("kind", kind)
@@ -206,17 +213,28 @@ public final class StudioAcceptance extends Instrumentation {
             // Compare the installed surface with a fresh device snapshot, including
             // fallback on unavailable devices. Require a second automatic refresh.
             waitFor("performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/status.json')).length>=2");
-            evaluate("(async()=>{const {draw}=await import(new URL('./render.js',document.baseURI).href);"
-                    + "const state=await (await fetch('./status.json')).json();"
-                    + "const actual=document.querySelector('#screen'), expected=document.createElement('canvas');"
-                    + "expected.width=actual.width;expected.height=actual.height;"
-                    + "draw(expected.getContext('2d')," + doc + ",{width:actual.width,height:actual.height,"
-                    + "dpi:160*devicePixelRatio},new Date(),new Map(),false,state);"
-                    + "const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;"
-                    + "const a=pixels(actual),b=pixels(expected);let ink=0,diff=0;"
-                    + "for(let i=0;i<a.length;i+=4){ink+=b[i];diff+=Math.abs(a[i]-b[i])}"
-                    + "window.statusTest=ink>0&&diff/ink<0.03?'pass':JSON.stringify({ink,diff,state})"
-                    + "})().catch(e=>window.statusTest=String(e))");
+            if (textOnly) {
+                // Read the real draw calls. The installed view can override font metrics.
+                evaluate("(async()=>{const {statusFields}=await import(new URL('./status.js',document.baseURI).href);"
+                        + "const state=await (await fetch('./status.json')).json(),fields=statusFields('en-US',state);"
+                        + "const expected=fields['电量百分比']+' · '+fields['网络状态'];"
+                        + "const ctx=document.querySelector('#screen').getContext('2d'),write=ctx.fillText;"
+                        + "ctx.fillText=function(text,...args){write.call(this,text,...args);"
+                        + "window.statusTest=text===expected?'pass':JSON.stringify({text,expected,state});ctx.fillText=write}"
+                        + "})().catch(e=>window.statusTest=String(e))");
+            } else {
+                evaluate("(async()=>{const {draw}=await import(new URL('./render.js',document.baseURI).href);"
+                        + "const state=await (await fetch('./status.json')).json();"
+                        + "const actual=document.querySelector('#screen'), expected=document.createElement('canvas');"
+                        + "expected.width=actual.width;expected.height=actual.height;"
+                        + "draw(expected.getContext('2d')," + doc + ",{width:actual.width,height:actual.height,"
+                        + "dpi:160*devicePixelRatio},new Date(),new Map(),false,state);"
+                        + "const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;"
+                        + "const a=pixels(actual),b=pixels(expected);let ink=0,diff=0;"
+                        + "for(let i=0;i<a.length;i+=4){ink+=b[i];diff+=Math.abs(a[i]-b[i])}"
+                        + "window.statusTest=ink>0&&diff/ink<0.03?'pass':JSON.stringify({ink,diff,state})"
+                        + "})().catch(e=>window.statusTest=String(e))");
+            }
             waitFor("window.statusTest");
             if (!"true".equals(evaluate("window.statusTest==='pass'")))
                 throw new AssertionError(evaluate("window.statusTest"));
@@ -306,7 +324,8 @@ public final class StudioAcceptance extends Instrumentation {
             String metrics=evaluate("window.studioResult");
             if(!metrics.startsWith("[\"PASS\""))throw new AssertionError(metrics);
             checkThumbnails(activity);
-            checkInstalledStatus(activity);
+            checkInstalledStatus(activity, false);
+            checkInstalledStatus(activity, true);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
                 Bundle ready=new Bundle();
