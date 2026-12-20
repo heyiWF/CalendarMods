@@ -33,8 +33,32 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
 
+      # CI APKs intentionally embed the maintainer-provided QWeather credentials.
+      # Pull-request builds continue to skip injection.
+      - name: Write local QWeather config
+        if: github.event_name != 'pull_request'
+        env:
+          QWEATHER_API_HOST: ${{ vars.QWEATHER_API_HOST }}
+          QWEATHER_CREDENTIAL_ID: ${{ secrets.QWEATHER_CREDENTIAL_ID }}
+          QWEATHER_DEVELOPER_ID: ${{ secrets.QWEATHER_DEVELOPER_ID }}
+          QWEATHER_PROJECT_ID: ${{ secrets.QWEATHER_PROJECT_ID }}
+          QWEATHER_PRIVATE_KEY_BASE64: ${{ secrets.QWEATHER_PRIVATE_KEY_BASE64 }}
+        run: |
+          umask 077
+          {
+            echo "apiHost=${QWEATHER_API_HOST:-devapi.qweather.com}"
+            echo "credentialId=${QWEATHER_CREDENTIAL_ID}"
+            echo "developerId=${QWEATHER_DEVELOPER_ID}"
+            echo "projectId=${QWEATHER_PROJECT_ID}"
+            echo "privateKeyBase64=${QWEATHER_PRIVATE_KEY_BASE64}"
+          } > qweather.properties
+
       - name: Test, lint and build installable debug APK
         run: ./gradlew --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug
+
+      - name: Remove local QWeather configuration
+        if: always()
+        run: rm -f qweather.properties
 
       - name: Prepare APK and checksum
         run: |

@@ -28,10 +28,11 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-/** A transient, offline Studio preview. No theme installation or persisted URI grants. */
+/** A transient, locally rendered Studio preview. No theme installation or persisted URI grants. */
 public final class StudioPreviewActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final Set<String> ASSETS = new HashSet<>(Arrays.asList(
+            "interaction-spec.js", "interactions.js", "weather.js", "qweather-paths.js", "material-web.js",
             "player.html", "player.js", "status.js", "status-paths.js", "render.js", "templates.js", "pack.js",
             "typography.js", "element-spec.js", "elements.js", "material-shapes.js", "contour.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
     private WebView preview;
@@ -84,7 +85,9 @@ public final class StudioPreviewActivity extends ComponentActivity {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    static void configure(WebView preview,String id,int version) {
+    static StudioInteraction configure(WebView preview,String id,int version) {
+        StudioInteraction interaction = new StudioInteraction(preview);
+        StudioWeather weather = new StudioWeather(preview.getContext());
         WebSettings settings = preview.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -102,6 +105,12 @@ public final class StudioPreviewActivity extends ComponentActivity {
                         && HOST.equals(url.getAuthority())
                         && ("/studio/" + name).equals(url.getEncodedPath())) {
                     try {
+                        if ("interaction.json".equals(name)) {
+                            interaction.update(url.getEncodedQuery());
+                            return json("{}");
+                        }
+                        if ("weather.json".equals(name)) return json(weather.snapshot(url).toString());
+                        if ("cities.json".equals(name)) return json(weather.cities(url).toString());
                         if ("status.json".equals(name)) {
                             return new WebResourceResponse("application/json", "UTF-8",
                                     new ByteArrayInputStream(StudioDeviceStatus.snapshot(view.getContext(),
@@ -136,6 +145,12 @@ public final class StudioPreviewActivity extends ComponentActivity {
                         new ByteArrayInputStream(new byte[0]));
             }
         });
+        return interaction;
+    }
+
+    private static WebResourceResponse json(String value) {
+        return new WebResourceResponse("application/json", "UTF-8", new ByteArrayInputStream(
+                value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     @Override protected void onPause() {

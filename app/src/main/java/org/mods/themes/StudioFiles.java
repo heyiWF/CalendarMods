@@ -87,16 +87,27 @@ public final class StudioFiles {
         for (byte[] value : existing.values()) supplied.put(ThemeFeed.sha256(value), value);
         TreeSet<String> needed = new TreeSet<>();
         JSONArray allLayers = new JSONArray();
-        for (int i=0;i<layers.length();i++) allLayers.put(layers.getJSONObject(i));
-        if(doc.has("landscape")){
-            JSONObject wide=doc.getJSONObject("landscape");
-            JSONArray alternate=wide.getJSONArray("layers");
-            check(alternate.length()<=160 && doc.getInt("width")<doc.getInt("height")
-                    && wide.getInt("width")>wide.getInt("height"));
-            for(int i=0;i<alternate.length();i++) allLayers.put(alternate.getJSONObject(i));
+        JSONArray pages = doc.has("pages") ? doc.getJSONArray("pages") : new JSONArray();
+        check(pages.length()<=15);
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        ids.add("home");
+        for(int index=-1;index<pages.length();index++){
+            JSONObject page=index<0?doc:pages.getJSONObject(index);
+            if(index>=0)check(page.getString("id").matches("[a-zA-Z0-9_-]{1,48}") && ids.add(page.getString("id")));
+            JSONArray primary=page.getJSONArray("layers");
+            check(primary.length()<=160);
+            for(int i=0;i<primary.length();i++) allLayers.put(primary.getJSONObject(i));
+            if(page.has("landscape")){
+                JSONObject wide=page.getJSONObject("landscape");
+                JSONArray alternate=wide.getJSONArray("layers");
+                check(alternate.length()<=160 && page.getInt("width")<page.getInt("height")
+                        && wide.getInt("width")>wide.getInt("height"));
+                for(int i=0;i<alternate.length();i++) allLayers.put(alternate.getJSONObject(i));
+            }
         }
         for(int i=0;i<allLayers.length();i++) {
             JSONObject layer=allLayers.getJSONObject(i);
+            if(layer.has("target"))check(ids.contains(layer.getString("target")));
             if(layer.has("runs")){
                 JSONArray runs=layer.getJSONArray("runs");
                 check(runs.length()<=256);

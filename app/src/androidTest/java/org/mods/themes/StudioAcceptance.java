@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 public final class StudioAcceptance extends Instrumentation {
     private String kind, endpoint, cert, phase;
     private StudioSurface mounted;
-    private boolean interactive, checkInternet;
+    private boolean interactive, checkInternet, checkWeather;
     private WebView web;
 
     @Override public void onCreate(Bundle args) {
@@ -22,6 +22,7 @@ public final class StudioAcceptance extends Instrumentation {
         kind=args==null?"clock":args.getString("kind","clock");
         interactive=args!=null && "true".equals(args.getString("interactive"));
         if (args!=null) { phase=args.getString("phase"); endpoint=args.getString("endpoint"); cert=args.getString("cert"); }
+        checkWeather=args!=null && "true".equals(args.getString("checkWeather"));
         checkInternet=args!=null && "true".equals(args.getString("checkInternet"));
         start();
     }
@@ -306,6 +307,122 @@ public final class StudioAcceptance extends Instrumentation {
         }
     }
 
+    // Opt in with -e checkWeather true on an isolated, credentialed APK.
+    private void checkLiveWeather(StudioPreviewActivity activity) throws Exception {
+        if (!activity.getPackageName().startsWith("org.mods.accept.")) throw new AssertionError("Use an isolated package");
+        android.content.SharedPreferences prefs=activity.getSharedPreferences("studio_weather",0);
+        String original=prefs.getString("city",null);
+        try {
+            evaluate("(async()=>{let stage='city lookup';try{"
+                    +"const read=async url=>{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();return r.json()};"
+                    +"const cities=await read('./cities.json?q=101010100&lang=zh-CN');"
+                    +"if(!cities.choices.some(c=>c.id==='101010100'))throw Error();"
+                    +"stage='city pick';await read('./cities.json?pick=101010100');"
+                    +"stage='weather';const data=await read('./weather.json?lang=zh-CN&parts=current,daily,hourly');"
+                    +"stage='current';if(!data.city||!data.current?.condition?.code)throw Error();"
+                    +"stage='daily';if(data.daily?.days?.length!==7)throw Error();"
+                    +"stage='hourly';if(data.hourly?.hours?.length!==24)throw Error();"
+                    +"stage='fields';const api=await import(new URL('./weather.js',document.baseURI).href);"
+                    +"for(const field of ['实况.温度','逐日7.最高温','逐时24.温度'])"
+                    +"if(!/\\d/.test(api.weatherText(field,data,'zh-CN')))throw Error();"
+                    +"stage='icons';for(const [weatherSource,forecastIndex] of [['current',1],['daytime',7],['nighttime',7],['hourly',24]]){"
+                    +"const c=document.createElement('canvas').getContext('2d');"
+                    +"api.weatherIcon(c,{w:48,h:48,weatherSource,forecastIndex},data);"
+                    +"if(!c.getImageData(0,0,48,48).data.some(Boolean))throw Error()}"
+                    +"window.weatherResult='pass'}catch{window.weatherResult=stage}})()");
+            waitFor("window.weatherResult");
+            if (!"true".equals(evaluate("window.weatherResult==='pass'")))
+                throw new AssertionError("Live weather failed at "+evaluate("window.weatherResult"));
+        } finally {
+            prefs.edit().putString("city",original).apply();
+        }
+    }
+
+    private void checkInteractions(StudioPreviewActivity activity) throws Exception {
+        String id="remote.actions."+java.util.UUID.randomUUID();
+        java.io.File header=StudioFiles.header(activity,id,1);
+        WebView previous=web;
+        try {
+            org.json.JSONObject base=new org.json.JSONObject()
+                    .put("width",240).put("height",120).put("dpi",160).put("mode","fit")
+                    .put("background","#162832").put("accent","#bca5ff");
+            org.json.JSONObject button=new org.json.JSONObject().put("kind","control").put("id","go")
+                    .put("control","filled").put("text","Open").put("action","open").put("target","next")
+                    .put("x",54).put("y",36).put("w",132).put("h",48);
+            org.json.JSONObject next=new org.json.JSONObject(base.toString()).put("name","Forecast").put("id","next")
+                    .put("layers",new org.json.JSONArray().put(new org.json.JSONObject(button.toString())
+                            .put("action","dialog").put("message","OK?").put("target","home")));
+            base.put("schema",1).put("locale","en-US").put("layers",new org.json.JSONArray().put(button))
+                    .put("pages",new org.json.JSONArray().put(next));
+            String meta=new org.json.JSONObject().put("kind",kind).put("doc",base)
+                    .put("resources",new org.json.JSONObject()).toString();
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(header)){
+                out.write(meta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            runOnMainSync(()->{
+                mounted=new StudioSurface(activity,id,1);
+                activity.addContentView(mounted,new ViewGroup.LayoutParams(720,360));
+                web=browser(mounted);
+            });
+            waitFor("document.body.dataset.ready && document.querySelector('[data-page=home] md-filled-button')");
+            waitFor("performance.getEntriesByType('resource').some(e=>e.name.includes('interaction.json?'))");
+            SystemClock.sleep(350);
+            boolean[] accepted=new boolean[2];
+            runOnMainSync(()->{
+                for(int i=0;i<2;i++){
+                    long time=SystemClock.uptimeMillis();
+                    float x=i==0?3:mounted.getWidth()/2f, y=mounted.getHeight()/2f;
+                    android.view.MotionEvent e=android.view.MotionEvent.obtain(time,time,0,x,y,0);
+                    accepted[i]=mounted.dispatchTouchEvent(e);
+                    e.setAction(android.view.MotionEvent.ACTION_UP);
+                    mounted.dispatchTouchEvent(e);
+                    e.recycle();
+                }
+            });
+            if(accepted[0]||!accepted[1])throw new AssertionError("Wrong touch routing");
+            waitFor("document.querySelector('[data-page=next]')");
+            SystemClock.sleep(500);
+            runOnMainSync(()->{
+                androidx.activity.OnBackPressedDispatcher dispatcher=activity.getOnBackPressedDispatcher();
+                dispatcher.dispatchOnBackStarted(new androidx.activity.BackEventCompat(0f,120f,0f,0));
+                dispatcher.dispatchOnBackProgressed(new androidx.activity.BackEventCompat(130f,120f,.6f,0));
+            });
+            waitFor("document.querySelector('#screen').style.transform.includes('scale')");
+            runOnMainSync(()->activity.getOnBackPressedDispatcher().dispatchOnBackCancelled());
+            waitFor("!document.querySelector('#screen').style.transform && document.querySelector('[data-page=next]')");
+            runOnMainSync(()->{
+                long time=SystemClock.uptimeMillis();
+                android.view.MotionEvent tap=android.view.MotionEvent.obtain(time,time,0,
+                        mounted.getWidth()*.27f,mounted.getHeight()/2f,0);
+                mounted.dispatchTouchEvent(tap);
+                tap.setAction(android.view.MotionEvent.ACTION_UP);
+                mounted.dispatchTouchEvent(tap);
+                tap.recycle();
+            });
+            waitFor("document.querySelector('md-dialog')?.open");
+            SystemClock.sleep(400);
+            runOnMainSync(()->{
+                androidx.activity.OnBackPressedDispatcher dispatcher=activity.getOnBackPressedDispatcher();
+                dispatcher.dispatchOnBackStarted(new androidx.activity.BackEventCompat(720f,120f,0f,1));
+                dispatcher.dispatchOnBackProgressed(new androidx.activity.BackEventCompat(600f,120f,.5f,1));
+            });
+            waitFor("document.querySelector('md-dialog')?.shadowRoot.querySelector('dialog').style.scale");
+            runOnMainSync(()->activity.getOnBackPressedDispatcher().onBackPressed());
+            waitFor("!document.querySelector('md-dialog') && document.querySelector('[data-page=next]')");
+            runOnMainSync(()->activity.getOnBackPressedDispatcher().onBackPressed());
+            waitFor("document.querySelector('[data-page=home]')");
+        } finally {
+            runOnMainSync(()->{
+                if(mounted!=null){
+                    ((ViewGroup)mounted.getParent()).removeView(mounted);
+                    mounted.release(); mounted=null;
+                }
+                web=previous;
+            });
+            if(!header.delete() && header.exists())throw new AssertionError("Fixture cleanup");
+        }
+    }
+
     @Override public void onStart() {
         Bundle result=new Bundle();
         StudioPreviewActivity activity=null;
@@ -345,6 +462,8 @@ public final class StudioAcceptance extends Instrumentation {
             checkThumbnails(activity);
             checkInstalledStatus(activity, false);
             checkInstalledStatus(activity, true);
+            checkInteractions(activity);
+            if (checkWeather) checkLiveWeather(activity);
             if (checkInternet) checkNetworkFallback(activity);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);
             if (interactive) {
