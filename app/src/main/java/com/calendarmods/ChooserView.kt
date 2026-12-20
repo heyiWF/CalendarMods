@@ -138,7 +138,7 @@ internal class ChooserView(context: Context) : View(context) {
         paint.color = Plate.withAlpha(foreground, .8f)
         paint.textSize = dp(10f)
         paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
-        val hint = "单击日历进入全屏 · 长按返回"
+        val hint = "单击日历进入全屏 · 长按 4 秒返回"
         canvas.drawText(hint, (width - paint.measureText(hint)) / 2f, height - insetBottom - dp(28f), paint)
     }
 

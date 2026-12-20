@@ -38,7 +38,6 @@ internal class PaperView(context: Context) : View(context) {
     var dark: Boolean = false
         private set
 
-    var onLongPress: (() -> Unit)? = null
     var onSwipe: ((Int) -> Unit)? = null
     var onTap: (() -> Unit)? = null
 
@@ -75,13 +74,10 @@ internal class PaperView(context: Context) : View(context) {
     private val camera = Camera()
     private val matrix = Matrix()
 
-    // Touch is tracked by hand: GestureDetector reports a long press before it reports the fling
-    // when a swipe is delivered slowly, which used to drop the page while browsing dates.
+    // The host tracks the exit hold across the whole window, including the today button.
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val longPressMillis = ViewConfiguration.getLongPressTimeout().toLong()
     private var downX = 0f
     private var downY = 0f
-    private var downAt = 0L
     private var velocity: VelocityTracker? = null
 
     // The month grid as it was last printed, in view pixels.
@@ -426,7 +422,6 @@ internal class PaperView(context: Context) : View(context) {
                 if (turnAnimator != null) snapTurn()
                 downX = event.x
                 downY = event.y
-                downAt = SystemClock.uptimeMillis()
                 touchActive = true
                 touchMoved = false
                 gridDecided = false
@@ -480,10 +475,8 @@ internal class PaperView(context: Context) : View(context) {
         val dx = event.x - downX
         val dy = event.y - downY
         val moved = touchMoved || abs(dx) > touchSlop || abs(dy) > touchSlop
-        val elapsed = SystemClock.uptimeMillis() - downAt
         val horizontal = abs(dx) > touchSlop * 2 && abs(dx) > abs(dy) * 1.4f
         when {
-            !moved && elapsed >= longPressMillis -> onLongPress?.invoke()
             // A tap on the grid picks the date printed there; the host decides whether that is a
             // day change or a month change.
             !moved && downInGrid -> {

@@ -14,8 +14,8 @@ internal fun Instrumentation.verifyHistoryRegressions(host: MainActivity, checks
     }
     main {
         val page = PaperView(host)
-        var taps = 0; var exits = 0; var swipes = 0
-        page.onTap = { taps++ }; page.onLongPress = { exits++ }; page.onSwipe = { swipes++ }
+        var taps = 0; var swipes = 0
+        page.onTap = { taps++ }; page.onSwipe = { swipes++ }
         fun send(action: Int, x: Float, y: Float) {
             val now = SystemClock.uptimeMillis()
             val event = MotionEvent.obtain(now, now, action, x, y, 0)
@@ -27,10 +27,10 @@ internal fun Instrumentation.verifyHistoryRegressions(host: MainActivity, checks
         send(MotionEvent.ACTION_DOWN, 50f, 50f)
         send(MotionEvent.ACTION_CANCEL, 50f, 50f)
         send(MotionEvent.ACTION_UP, 50f, 50f)
-        check(taps == 0 && exits == 0 && swipes == 0)
+        check(taps == 0 && swipes == 0)
         send(MotionEvent.ACTION_DOWN, 300f, 50f)
         send(MotionEvent.ACTION_UP, 50f, 50f)
-        check(swipes == 1 && exits == 0)
+        check(swipes == 1)
 
         val chooser = ChooserView(host)
         chooser.layout(0, 0, 1080, 1920)
@@ -50,7 +50,7 @@ internal fun Instrumentation.verifyHistoryRegressions(host: MainActivity, checks
         previewTouch(MotionEvent.ACTION_UP, 800f)
         check(selected == 1)
     }
-    checks += "moved/cancelled gestures never trigger a tap or fullscreen exit"
+    checks += "moved/cancelled gestures never trigger a tap"
 
     fun field(name: String) = MainActivity::class.java.getDeclaredField(name).apply { isAccessible = true }
     val enter = MainActivity::class.java.getDeclaredMethod("enterImmersive").apply { isAccessible = true }

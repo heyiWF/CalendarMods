@@ -29,7 +29,9 @@ Open to today — date, lunar name, term and festival in one line, a clock and t
 
 ## Tap to expand
 
-Tap the calendar for an animated fullscreen view. Status/navigation bars disappear and the calendar uses the released space. The screen stays awake for desk/stand use. Long press or system Back returns to preview and normal screen timeout. Portrait and landscape have their own layouts.
+Tap the calendar for an animated fullscreen view. Status/navigation bars disappear and the calendar uses the released space. The screen stays awake for desk/stand use. Hold one finger still for four seconds. When the translucent pie in the lower left fills, the preview and normal screen timeout return automatically. Lifting early, dragging or adding a finger cancels the hold. Fullscreen and the idle clock ignore Back. Portrait and landscape have their own layouts.
+
+Android still controls Home, Recents and edge gestures on ordinary installations. Managed dedicated devices on Android 5.0 or later can use [lock task mode](docs/fullscreen.md).
 
 ## Your preferences
 
@@ -42,6 +44,7 @@ The Aa style control at the preview's lower right applies and saves changes imme
 - **Page animation:** enabled by default for midnight changes; disabling it changes the date directly.
 - **Face-aware brightness:** optional on camera devices. While fullscreen, a detected face raises window brightness; absence dims it while the screen remains awake. Processing stays in memory on the device.
 - **Interactive calendar:** swipe through dates in fullscreen; Return to Today resumes the live date.
+- **Start at boot** is off by default. Turn it on and choose CalendarMods as the default Home app. Android opens the calendar when it starts Home at boot. Turning it off keeps the regular app icon.
 
 | Preview and Aa control | Dark preview |
 | --- | --- |
@@ -57,7 +60,7 @@ The app bundles suitable and avoid entries from [Master Sung's Daily Almanac](ht
 
 1. Open Aa to choose type size, time format, dark mode and optional behavior.
 2. Tap the calendar to enter fullscreen.
-3. Long press or press Back to return.
+3. Hold for four seconds until the pie fills to return to the preview.
 
 [![Build APK](https://github.com/heyiWF/CalendarMods/actions/workflows/android.yml/badge.svg?branch=mycompat)](https://github.com/heyiWF/CalendarMods/actions/workflows/android.yml?query=branch%3Amycompat)
 

@@ -2,6 +2,8 @@ package com.calendarmods
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Bundle
@@ -14,8 +16,12 @@ import java.io.File
 /** Runs against framework widgets and real font/resource implementations, including API 14. */
 class CompatAcceptance : Instrumentation() {
     private var faceOnly = false
+    private var fullscreenOnly = false
+    private var testHome = false
     override fun onCreate(arguments: Bundle?) {
         faceOnly = arguments?.getString("face") == "true"
+        fullscreenOnly = arguments?.getString("fullscreen") == "true"
+        testHome = arguments?.getString("home") == "true"
         super.onCreate(arguments); start()
     }
     override fun onStart() {
@@ -25,8 +31,20 @@ class CompatAcceptance : Instrumentation() {
             activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
             val host = activity
             val loaded = MainActivity::class.java.getDeclaredField("loaded").apply { isAccessible = true }
-            repeat(100) { if (!loaded.getBoolean(host)) Thread.sleep(100) }
-            check(loaded.getBoolean(host)) { "Calendar did not load" }
+            // First launch on the ARM software emulator can spend over ten seconds reading data.
+            val loadDeadline = android.os.SystemClock.uptimeMillis() + 60_000L
+            var ready = false
+            while (!ready && android.os.SystemClock.uptimeMillis() < loadDeadline) {
+                checkedMain { ready = loaded.getBoolean(host) }
+                if (!ready) Thread.sleep(100)
+            }
+            check(ready) { "Calendar did not load" }
+            if (testHome) verifyHome(host, checks)
+            if (fullscreenOnly) {
+                verifyFullscreen(host, checks)
+                finish(android.app.Activity.RESULT_OK, Bundle().apply { putString("stream", "PASS: " + checks.joinToString("; ")) })
+                return
+            }
             if (faceOnly) {
                 verifyFaceBrightness(host, checks)
                 verifyFaceRotation(host, checks)
@@ -214,6 +232,8 @@ class CompatAcceptance : Instrumentation() {
                 dialog.show()
                 val decor = dialog.window!!.decorView
                 val labels = descendants(decor).filterIsInstance<TextView>()
+                val homeRow = labels.first { it.text.toString() == "开机启动" }.parent.parent as ViewGroup
+                check(descendants(homeRow).filterIsInstance<CheckBox>().single().isChecked == HomeLauncher.enabled(host))
                 val label = labels.first { it.text.toString() == "翻页动画" }
                 val row = label.parent.parent as ViewGroup
                 val box = descendants(row).filterIsInstance<CheckBox>().single()
@@ -350,13 +370,62 @@ class CompatAcceptance : Instrumentation() {
                 " and the fullscreen page reaches the bottom of the display"
             verifyHistoryRegressions(host, checks)
             verifyIdleAndMonth(host, checks)
+            verifyFullscreen(host, checks)
             val result = Bundle().apply { putString("stream", "PASS: ${checks.joinToString("; ")}\n") }
             finish(android.app.Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
             finish(android.app.Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "FAIL: ${android.util.Log.getStackTraceString(failure)}") })
         } finally { activity?.let { checkedMain { it.finish() } } }
     }
-    private fun checkedMain(block: () -> Unit) {
+    // Only opt in on an isolated emulator. Changing HOME candidates may reset a user's preference.
+    private fun verifyHome(host: MainActivity, checks: MutableList<String>) {
+        fun entries(category: String): List<String> {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(host.packageName)
+            val flags = if (category == Intent.CATEGORY_HOME) PackageManager.MATCH_DEFAULT_ONLY else 0
+            return host.packageManager.queryIntentActivities(intent, flags).map { it.activityInfo.name }
+        }
+        fun checkEntries(enabled: Boolean) {
+            check(entries(Intent.CATEGORY_LAUNCHER) == listOf(MainActivity::class.java.name))
+            val expected = if (enabled) listOf("com.calendarmods.HomeAlias") else emptyList()
+            check(entries(Intent.CATEGORY_HOME) == expected)
+            check(HomeLauncher.enabled(host) == enabled)
+        }
+        val picker = IntentFilter(android.provider.Settings.ACTION_HOME_SETTINGS)
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val roles = host.getSystemService(android.app.role.RoleManager::class.java)
+            roles?.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)?.action?.let { picker.addAction(it) }
+        }
+        val monitor = addMonitor(picker, ActivityResult(android.app.Activity.RESULT_CANCELED, null), true)
+        try {
+            checkedMain {
+                checkEntries(false)
+                val dialog = StyleSheetDialog(host, CalendarTheme.DAILY, ThemeStyle(), object : StyleSheetDialog.Listener {
+                    override fun onChanged(style: ThemeStyle) = error("Home setting changed the calendar style")
+                })
+                try {
+                    dialog.show()
+                    val label = descendants(dialog.window!!.decorView).filterIsInstance<TextView>()
+                        .first { it.text.toString() == "开机启动" }
+                    val row = label.parent.parent as ViewGroup
+                    val box = descendants(row).filterIsInstance<CheckBox>().single()
+                    check(!box.isChecked)
+                    row.performClick()
+                    check(box.isChecked)
+                    checkEntries(true)
+                    if (android.os.Build.VERSION.SDK_INT >= 21) check(monitor.hits == 1)
+                    box.performClick()
+                    check(!box.isChecked)
+                    checkEntries(false)
+                } finally {
+                    dialog.dismiss()
+                    if (HomeLauncher.enabled(host)) HomeLauncher.setEnabled(host, false)
+                }
+            }
+        } finally { removeMonitor(monitor) }
+        checks += "boot switch adds and removes only the Home entry and keeps the app icon"
+    }
+
+    internal fun checkedMain(block: () -> Unit) {
         var failure: Throwable? = null
         runOnMainSync { try { block() } catch (error: Throwable) { failure = error } }
         failure?.let { throw it }

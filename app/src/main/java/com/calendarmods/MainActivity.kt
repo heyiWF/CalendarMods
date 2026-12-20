@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -18,6 +19,8 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var chooser: ChooserView
     private lateinit var paper: PaperView
+    private lateinit var exitHold: ExitHoldView
+    private lateinit var fullscreenLock: FullscreenLock
     private lateinit var preferences: SharedPreferences
     private lateinit var faceBrightness: FaceBrightnessController
     private lateinit var darkMode: DarkModeController
@@ -50,6 +53,10 @@ class MainActivity : Activity() {
     private val idleScreen = Runnable { showScreensaver() }
     private var screenSaver: ScreenSaverView? = null
     private var touching = false
+    private val hideBars = Runnable {
+        if (immersive && resumed && hasWindowFocus() && (!touching || Build.VERSION.SDK_INT >= 19))
+            setSystemBars(true)
+    }
 
     private val theme: CalendarTheme get() = CalendarTheme.DAILY
 
@@ -69,9 +76,14 @@ class MainActivity : Activity() {
             }
         }
         paper = PaperView(this)
+        exitHold = ExitHoldView(this).apply { onComplete = ::exitImmersive }
+        fullscreenLock = FullscreenLock(this, savedInstanceState?.getBoolean("started_lock_task") == true)
         root.addView(chooser, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        window.decorView.setOnSystemUiVisibilityChangeListener { flags ->
+            if (immersive && barsRevealed(flags)) scheduleHideBars()
+        }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
             theme.scheme(dark).backdrop.toInt()))
         setSystemBars(immersive = false)
@@ -99,6 +111,10 @@ class MainActivity : Activity() {
         super.onResume()
         resumed = true
         if (!loaded) return
+        if (immersive) {
+            setSystemBars(true)
+            fullscreenLock.enter()
+        }
         startMonitor()
         restartIdle()
     }
@@ -106,6 +122,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         resumed = false
         touching = false
+        exitHold.cancel()
+        idleHandler.removeCallbacks(hideBars)
         dismissScreensaver()
         faceBrightness.stop()
         stopMonitor()
@@ -125,6 +143,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (!isChangingConfigurations) fullscreenLock.leave()
+        exitHold.cancel()
+        idleHandler.removeCallbacks(hideBars)
         faceBrightness.stop()
         destroyed = true
         pageRequest++
@@ -178,8 +199,6 @@ class MainActivity : Activity() {
         paging = CalendarPaging(data.today)
         pageOffset = 0
         paper.setPage(theme, data, style, animate = false, dark = dark)
-        paper.onLongPress = { exitImmersive() }
-        paper.onTap = { }
         paper.onSwipe = { direction -> if (style.interactive) browse(direction) }
         paper.onPickDate = { date -> pickDate(date) }
         paper.onMonthStep = { direction -> flipMonth(direction) }
@@ -193,9 +212,20 @@ class MainActivity : Activity() {
             root.addView(paper, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT))
         }
+        if (exitHold.parent == null) {
+            val size = dp(22f).toInt()
+            // The indicator stays in the physical lower-left corner in either layout direction.
+            @android.annotation.SuppressLint("RtlHardcoded")
+            val position = FrameLayout.LayoutParams(size, size, Gravity.LEFT or Gravity.BOTTOM).apply {
+                leftMargin = dp(6f).toInt()
+                bottomMargin = dp(6f).toInt()
+            }
+            root.addView(exitHold, position)
+        }
         preferences.edit().putBoolean("immersive", true).apply()
         animateFullscreen(true)
         setSystemBars(immersive = true)
+        if (resumed) fullscreenLock.enter()
         updateTodayButton(data.today)
         prepareNeighbours(data.today)
         restartIdle()
@@ -205,10 +235,13 @@ class MainActivity : Activity() {
     private fun exitImmersive() {
         if (!immersive) return
         immersive = false
+        exitHold.cancel()
+        root.removeView(exitHold)
+        idleHandler.removeCallbacks(hideBars)
+        fullscreenLock.leave()
         browsedDate = null
         dismissScreensaver()
         preferences.edit().putBoolean("immersive", false).apply()
-        paper.onLongPress = null
         paper.onSwipe = null
         paper.onPickDate = null
         paper.onMonthStep = null
@@ -388,10 +421,18 @@ class MainActivity : Activity() {
             touching = true
             cancelIdle()
         }
-        val handled = super.dispatchTouchEvent(event)
+        val cancelClick = immersive && exitHold.observe(event)
+        val handled = if (cancelClick) {
+            val cancel = MotionEvent.obtain(event)
+            cancel.action = MotionEvent.ACTION_CANCEL
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+            true
+        } else super.dispatchTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
             touching = false
             restartIdle()
+            if (immersive && barsRevealed(window.decorView.systemUiVisibility)) scheduleHideBars()
         }
         return handled
     }
@@ -495,6 +536,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("pending_face_brightness", pendingFaceBrightness)
+        outState.putBoolean("started_lock_task", fullscreenLock.startedTask)
         super.onSaveInstanceState(outState)
     }
 
@@ -512,12 +554,37 @@ class MainActivity : Activity() {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
     }
 
+    private fun barsRevealed(flags: Int) = flags and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION == 0 ||
+        (Build.VERSION.SDK_INT >= 16 && flags and View.SYSTEM_UI_FLAG_FULLSCREEN == 0)
+
+    private fun scheduleHideBars() {
+        // Before KitKat, revealing navigation consumes the first touch. Allow a second touch
+        // to reach the calendar and never re-hide the bar in the middle of that gesture.
+        idleHandler.removeCallbacks(hideBars)
+        idleHandler.postDelayed(hideBars, if (Build.VERSION.SDK_INT < 19) 2_000L else 0L)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!immersive) return
+        if (!hasFocus) {
+            exitHold.cancel()
+            touching = false
+        } else if (resumed) {
+            setSystemBars(true)
+            fullscreenLock.enter()
+            restartIdle()
+        }
+    }
+
     private fun setSystemBars(immersive: Boolean) {
         val window = window
         var flags = View.SYSTEM_UI_FLAG_VISIBLE
         if (immersive) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            // In non-sticky mode let the visibility listener observe both bars. FLAG_FULLSCREEN
+            // makes the status bar transient independently of SYSTEM_UI_FLAG_FULLSCREEN.
+            if (Build.VERSION.SDK_INT !in 19..29) window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             flags = View.SYSTEM_UI_FLAG_LOW_PROFILE or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             if (Build.VERSION.SDK_INT >= 16) {
                 // Lay the page out behind both bars: when the navigation bar hides, the page
@@ -527,7 +594,10 @@ class MainActivity : Activity() {
                     View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             }
-            if (Build.VERSION.SDK_INT >= 19) flags = flags or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            // On legacy Android a sticky swipe is invisible to the listener and stays on screen
+            // for several seconds. Non-sticky immersive lets us request hiding again immediately.
+            if (Build.VERSION.SDK_INT >= 30) flags = flags or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            else if (Build.VERSION.SDK_INT >= 19) flags = flags or View.SYSTEM_UI_FLAG_IMMERSIVE
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
@@ -538,16 +608,19 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = flags
     }
 
+    // FullscreenLock registers the platform callback on API 33+. Handle legacy key delivery too.
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (immersive) when (event.keyCode) {
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_APP_SWITCH,
+            KeyEvent.KEYCODE_RECENT_APPS, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_ESCAPE -> return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @android.annotation.SuppressLint("GestureBackNavigation")
     override fun onBackPressed() {
-        if (screenSaver != null) {
-            dismissScreensaver()
-            return
-        }
-        if (immersive) {
-            exitImmersive()
-            return
-        }
+        if (immersive) return
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }

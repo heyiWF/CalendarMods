@@ -24,7 +24,7 @@ Font slider value/storage agree. The 24-hour toggle defaults on, updates `hour24
 
 Forcing dark updates window, preview and fullscreen immediately; switching off restores light without restart. Historical schedule checks distinguished 13:00–15:00 from 19:00–07:00 at 01:11. Ambient thresholds/hysteresis/confirmation are unit-tested; simulated readings are not physical lighting certification. Preferences persist dark source/start/end, hour format, size and toggles.
 
-Tap enters fullscreen, long press/Back exits, interrupted entry can reverse, and moved/canceled touches do not act as taps. Interactive swipes browse dates and show Return to Today. Midnight preserves a browsed date and resets the live paging origin appropriately. Fullscreen page/decor dimensions are compared against the display to detect unused bar strips. The connected system reports no software-navigation inset source, so this confirms window/page coverage, not an additional physical software-navigation-device trial.
+Earlier builds allowed Back to exit. The current [fullscreen view](fullscreen.md) ignores Back and returns to the preview after a four-second hold fills the translucent pie in the lower left. Moved or canceled touches do not act as taps. Interactive swipes browse dates and show Return to Today. Midnight preserves a browsed date and resets the live paging origin appropriately. Fullscreen page/decor dimensions are compared against the display to detect unused bar strips. The connected system reports no software-navigation inset source, so this confirms window/page coverage, not an additional physical software-navigation-device trial.
 
 ## Reproduction
 

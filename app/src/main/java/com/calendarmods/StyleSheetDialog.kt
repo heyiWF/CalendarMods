@@ -139,6 +139,10 @@ internal class StyleSheetDialog(
         toggle("屏保模式", "全屏闲置两分钟后显示大时钟", { style.screensaver }) {
             apply(style.copy(screensaver = it))
         }
+        toggle("开机启动", "设为默认桌面后自动启动", { HomeLauncher.enabled(activity) }) {
+            HomeLauncher.setEnabled(activity, it)
+            refreshBindings()
+        }
         divider()
         val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
