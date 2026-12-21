@@ -103,6 +103,7 @@ CalendarMods 会随设备日期与时区更新。前台全屏跨过午夜时，�
 - [主题扩展开发文档](docs/theme-contract.md)
 - [素材与来源说明](docs/assets.md)
 - [MIT 开源许可](LICENSE)
+- 🤝 友情社区 [LINUXDO](https://linux.do)
 
 截图展示的是拍摄当天的内容，实际日历会随日期更新。
 
