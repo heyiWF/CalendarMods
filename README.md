@@ -100,6 +100,10 @@ CalendarMods 会随设备日期与时区更新。前台全屏跨过午夜时，�
 
 ## Studio 交互主题
 
+可在已安装主题中左右滑动月历或周历，使用作者开启的月份箭头和日期选择器，点日程列表查看、添加、编辑和删除日程。手动日程保存在 CalendarMods Pro 应用本地。编辑器和本机文件预览使用临时日程。主题可携带 HTTP(S) 网页按钮，点按并确认地址后交给外部浏览器打开。
+
+应用主题后，在样式面板的「主题专属设置」调整作者开放的颜色、字号、格式、开关等属性。设置按主题保存在本机，支持单项恢复默认。离线历法和节日字段使用 Tyme-Enhanced 快照，来源与覆盖范围见 [TYME-SOURCES.md](app/src/main/assets/mods_studio/TYME-SOURCES.md)。缺失数据留空。时间分隔符只按自身样式的行框居中，调整左右数字的字体不会改变冒号相对基线的偏移。
+
 新版 Studio 主题和本地预览包支持 Material 按钮、开关、筛选标签、复选框、滑杆、确认弹窗及应用内消息。返回时先关闭弹窗，再返回上一页。底部的 QWeather 来源条可以搜索和选择天气城市，选择结果保存在本机。仅在显示相关内容时向和风天气请求实况、7 天预报或 24 小时预报。搜索词和所选城市坐标会直接发送给和风天气。
 
 按 [qweather.properties.example](qweather.properties.example) 在项目根目录配置 `qweather.properties`，或构建时用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。客户端本地签名，天气独立于主题目录。**APK 中的私钥可以被提取**，请使用专用凭据并避免提交配置文件。未配置时可离线预览，缺少天气的字段显示占位符。Material Web、MDC Snackbar 和 QWeather Icons 的许可见 `assets/mods_studio/COMPONENT-NOTICES.txt`。

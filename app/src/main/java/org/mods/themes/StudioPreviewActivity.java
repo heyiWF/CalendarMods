@@ -32,6 +32,8 @@ import java.util.Set;
 public final class StudioPreviewActivity extends ComponentActivity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final Set<String> ASSETS = new HashSet<>(Arrays.asList(
+            "agenda.js", "calendar.js", "calendar-flow.js", "player-ui.js", "style-spec.js",
+            "theme-settings.js", "tyme-fields.js", "tyme-records.js",
             "interaction-spec.js", "interactions.js", "weather.js", "qweather-paths.js", "material-web.js",
             "player.html", "player.js", "status.js", "status-paths.js", "render.js", "templates.js", "pack.js",
             "typography.js", "element-spec.js", "elements.js", "material-shapes.js", "contour.js", "glass.js", "optics.js", "fields.js", "material.js", "tyme.mjs"));
@@ -101,10 +103,24 @@ public final class StudioPreviewActivity extends ComponentActivity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 String name = url.getLastPathSegment();
-                if ("GET".equals(request.getMethod()) && "https".equals(url.getScheme())
+                if ("https".equals(url.getScheme())
                         && HOST.equals(url.getAuthority())
                         && ("/studio/" + name).equals(url.getEncodedPath())) {
                     try {
+                        if ("POST".equals(request.getMethod()) && !request.isForMainFrame()) {
+                            org.json.JSONObject change = localChange(request);
+                            if ("browse.json".equals(name)) {
+                                openInBrowser(view, change.getString("url"));
+                                return json("{\"ok\":true}");
+                            }
+                            if (id != null && "agenda.json".equals(name))
+                                return json(StudioAgenda.edit(view.getContext(), change).toString());
+                        }
+                        if (!"GET".equals(request.getMethod())) throw new IOException();
+                        if (id != null && "agenda.json".equals(name))
+                            return json(StudioAgenda.read(view.getContext(), url.getQueryParameter("day")).toString());
+                        if (id != null && "settings.json".equals(name))
+                            return json(StudioStyles.values(view.getContext(), id, version));
                         if ("interaction.json".equals(name)) {
                             interaction.update(url.getEncodedQuery());
                             return json("{}");
@@ -146,6 +162,40 @@ public final class StudioPreviewActivity extends ComponentActivity {
             }
         });
         return interaction;
+    }
+
+    private static org.json.JSONObject localChange(WebResourceRequest request) throws org.json.JSONException {
+        for (java.util.Map.Entry<String, String> entry : request.getRequestHeaders().entrySet()) {
+            if (!"X-Studio-Edit".equalsIgnoreCase(entry.getKey())) continue;
+            String value = entry.getValue();
+            StudioFiles.check(value != null && value.length() <= 24576);
+            return new org.json.JSONObject(Uri.decode(value));
+        }
+        throw new IllegalArgumentException("Missing local action");
+    }
+
+    // Links are confirmed by the bundled player. Never navigate the WebView
+    // or accept app intents, credentials, file URLs or arbitrary schemes.
+    static Intent browserIntent(String raw) {
+        java.net.URI address = java.net.URI.create(raw);
+        String scheme = address.getScheme();
+        StudioFiles.check(raw.length() <= 8192 && ("https".equals(scheme) || "http".equals(scheme))
+                && address.getHost() != null && address.getRawUserInfo() == null
+                && address.getPort() != 0 && address.getPort() <= 65535);
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(raw)).addCategory(Intent.CATEGORY_BROWSABLE);
+    }
+
+    private static void openInBrowser(WebView view, String raw) {
+        Intent intent = browserIntent(raw);
+        view.post(() -> {
+            if (!view.isAttachedToWindow() || !view.isShown()) return;
+            try {
+                view.getContext().startActivity(intent);
+            } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                android.widget.Toast.makeText(view.getContext(), ThemeDetails.chinese(view.getContext())
+                        ? "无法打开网页" : "Cannot open website", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private static WebResourceResponse json(String value) {

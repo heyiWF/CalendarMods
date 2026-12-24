@@ -27,9 +27,10 @@ final class StudioInteraction extends OnBackPressedCallback implements
     }
 
     void update(String query) {
-        if (query == null || query.length() > 12000) return;
+        // A title-only calendar can report four independent buttons.
+        if (query == null || query.length() > 24000) return;
         String[] data = query.split(",");
-        if (data.length < 3 || data.length > 647 || (data.length-3)%4 != 0) return;
+        if (data.length < 3 || data.length > 3 + 4 * (160 * 4 + 1) || (data.length-3)%4 != 0) return;
         int seq = Integer.parseInt(data[0]);
         int[] bounds = new int[data.length-3];
         for (int i=0; i<bounds.length; i++) bounds[i] = Integer.parseInt(data[i+3]);

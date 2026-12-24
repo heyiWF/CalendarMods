@@ -49,7 +49,7 @@ internal data class ThemeStyle(val imagePath: String? = null, val fill: ImageFil
     val ink: AlmanacInk = AlmanacInk.DEFAULT, val dark: Boolean = false,
     val scheduledDark: Boolean = false, val darkStart: Int = 22 * 60, val darkEnd: Int = 7 * 60,
     val ambientDark: Boolean = false, val festive: Boolean = true,
-    val scriptFaces: ScriptFaces? = null)
+    val scriptFaces: ScriptFaces? = null, val studioSettings: String = "{}")
 internal fun CalendarTheme.defaultStyle() = ThemeStyle(
     fill = ImageFill.entries.single { it.name.lowercase() == defaultFill },
     pageAnimation = defaultPageAnimation, interactive = defaultInteractive, festive = defaultFestive,
@@ -80,7 +80,7 @@ internal class ThemeStyleStore(private val context: Context) {
             preferences.getInt("$key.dark_start", 1320).coerceIn(0, 1439),
             preferences.getInt("$key.dark_end", 420).coerceIn(0, 1439),
             preferences.getBoolean("$key.dark_ambient", false), preferences.getBoolean("$key.festive", theme.defaultFestive),
-            ScriptFaces.read(context,key))
+            ScriptFaces.read(context,key), org.mods.themes.StudioStyles.signature(context,key))
     }
     fun save(theme: CalendarTheme, style: ThemeStyle) {
         val previous = read(theme)
@@ -234,6 +234,15 @@ internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: The
                     }, modifier = Modifier.testTag("reset-style")) { Text("恢复默认") }
                 }
                 if (org.mods.themes.StudioFiles.installed(context, theme.id, theme.version)) {
+                    androidx.compose.runtime.key(theme.id, theme.version, style.studioSettings) {
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            factory = { org.mods.themes.StudioStyles.panel(it,theme.id,theme.version) {
+                                currentChange(currentStyle.copy(studioSettings =
+                                    org.mods.themes.StudioStyles.signature(context,theme.id)))
+                            } },
+                            modifier = Modifier.fillMaxWidth().testTag("studio-settings")
+                        )
+                    }
                     Text("可按中文与非中文更换字体，或展开时间、日期和辅助文字，分别设置字体、大小和切换动画。")
                     return@controls
                 }

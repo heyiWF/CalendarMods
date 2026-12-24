@@ -28,7 +28,7 @@ public final class StudioSurface extends FrameLayout {
     }
     private static String key(Context context,String id,int version) {
         return id+"."+version+":"+mode(context,id)+":"+StudioFiles.choice(context,id,true)
-                +":"+StudioFiles.choice(context,id,false)+":"+StudioFiles.rules(context,id)+":"+StudioFiles.typography(context,id);
+                +":"+StudioFiles.choice(context,id,false)+":"+StudioFiles.rules(context,id)+":"+StudioFiles.typography(context,id)+":"+StudioStyles.signature(context,id);
     }
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         if (browser == null) return false;

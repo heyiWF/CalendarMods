@@ -338,6 +338,214 @@ public final class StudioAcceptance extends Instrumentation {
         }
     }
 
+    @android.annotation.TargetApi(29)
+    private void chooseSetting(ViewGroup panel, String key, Object choice, int button) {
+        runOnMainSync(() -> panel.findViewWithTag("studio-setting-"+key).performClick());
+        waitForIdleSync();
+        runOnMainSync(() -> {
+            for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                android.widget.EditText input = root.findViewWithTag("studio-setting-input");
+                android.widget.Spinner spinner = root.findViewWithTag("studio-setting-choice");
+                if (input == null && spinner == null) continue;
+                if (choice instanceof Integer) spinner.setSelection((Integer)choice);
+                if (choice instanceof String) input.setText((String)choice);
+                if (!root.findViewById(button).performClick()) throw new AssertionError("Cannot choose setting "+key);
+                return;
+            }
+            throw new AssertionError("Cannot find setting "+key);
+        });
+        waitForIdleSync();
+    }
+
+    @android.annotation.TargetApi(29)
+    private void checkSettingDialogs(StudioPreviewActivity activity, String id) throws Exception {
+        final ViewGroup[] attached = new ViewGroup[1];
+        java.util.concurrent.atomic.AtomicInteger updates = new java.util.concurrent.atomic.AtomicInteger();
+        runOnMainSync(() -> {
+            attached[0] = StudioStyles.panel(activity,id,1,updates::incrementAndGet);
+            activity.addContentView(attached[0],new ViewGroup.LayoutParams(-1,-2));
+        });
+        ViewGroup panel = attached[0];
+        try {
+            chooseSetting(panel,"ink","#012345",android.R.id.button2);
+            if (updates.get()!=0 || new org.json.JSONObject(StudioStyles.values(activity,id,1)).has("ink"))
+                throw new AssertionError("Cancel changed color");
+            chooseSetting(panel,"ink","#314159",android.R.id.button1);
+            chooseSetting(panel,"format","yyyy / MM",android.R.id.button1);
+            chooseSetting(panel,"size","21",android.R.id.button1);
+            chooseSetting(panel,"arrows",1,android.R.id.button1);
+            chooseSetting(panel,"weekStart",2,android.R.id.button1);
+            chooseSetting(panel,"blink",0,android.R.id.button1);
+            chooseSetting(panel,"rate",1,android.R.id.button1);
+            org.json.JSONObject saved = new org.json.JSONObject(StudioStyles.values(activity,id,1));
+            if (updates.get()!=7 || !saved.getBoolean("blink") || !"one_second".equals(saved.getString("rate"))
+                    || !"#314159".equals(saved.getString("ink")) || saved.getBoolean("arrows")
+                    || !"yyyy / MM".equals(saved.getString("format")) || saved.getInt("size")!=21
+                    || saved.getInt("weekStart")!=6) throw new AssertionError("Settings panel "+saved);
+            chooseSetting(panel,"ink",null,android.R.id.button3);
+            chooseSetting(panel,"arrows",0,android.R.id.button1);
+            saved = new org.json.JSONObject(StudioStyles.values(activity,id,1));
+            if (updates.get()!=9 || saved.has("ink") || !saved.getBoolean("arrows"))
+                throw new AssertionError("Reset lost other settings");
+        } finally {
+            runOnMainSync(() -> ((ViewGroup)panel.getParent()).removeView(panel));
+        }
+    }
+
+    private void checkPlanner(StudioPreviewActivity activity) throws Exception {
+        if (!getTargetContext().getPackageName().startsWith("org.mods.accept.studio")) return;
+        String id = "remote.planner." + java.util.UUID.randomUUID();
+        String day = "2032-02-29";
+        java.time.LocalDate date = StudioAgenda.day(day);
+        if (StudioScheduleStore.manual(activity,date).length() != 0)
+            throw new AssertionError("Use a clean audit app for the leap-day fixture");
+        java.io.File header = StudioFiles.header(activity,id,1);
+        WebView previous = web;
+        try {
+            org.json.JSONObject month = new org.json.JSONObject()
+                    .put("id","month").put("kind","month").put("x",10).put("y",15).put("w",340).put("h",300)
+                    .put("dateGroup","planner").put("showTitle",true).put("titleFormat","yyyy年M月").put("swipe",true)
+                    .put("showJump",true).put("showArrows",false).put("fill","#f0f0ff")
+                    .put("bindings",new org.json.JSONObject().put("showArrows",new org.json.JSONObject()
+                            .put("id","arrows").put("label","Month arrows")).put("fill",new org.json.JSONObject()
+                            .put("id","ink").put("label","Ink"))
+                            .put("titleFormat",new org.json.JSONObject().put("id","format").put("label","Format"))
+                            .put("titleSize",new org.json.JSONObject().put("id","size").put("label","Title size"))
+                            .put("weekStart",new org.json.JSONObject().put("id","weekStart").put("label","First day")));
+            org.json.JSONObject agenda = new org.json.JSONObject()
+                    .put("id","events").put("kind","agenda").put("dateGroup","planner")
+                    .put("x",10).put("y",330).put("w",340).put("h",130).put("fill","#f0f0ff");
+            org.json.JSONObject add = new org.json.JSONObject()
+                    .put("id","add").put("kind","control").put("control","filled").put("text","Add")
+                    .put("action","addEvent").put("dateGroup","planner")
+                    .put("x",25).put("y",480).put("w",140).put("h",48);
+            org.json.JSONObject clock = new org.json.JSONObject()
+                    .put("id","clock").put("kind","field").put("format","HH:mm:ss")
+                    .put("x",20).put("y",534).put("w",320).put("h",60).put("size",36)
+                    .put("fill","#ffffff").put("blinkColon",false).put("colonBlinkRate","half_second")
+                    .put("bindings",new org.json.JSONObject()
+                            .put("blinkColon",new org.json.JSONObject().put("id","blink").put("label","Blink"))
+                            .put("colonBlinkRate",new org.json.JSONObject().put("id","rate").put("label","Blink rate")))
+                    .put("runs",new org.json.JSONArray()
+                            .put(new org.json.JSONObject().put("from",2).put("to",3).put("fill","#ff0000"))
+                            .put(new org.json.JSONObject().put("from",5).put("to",6).put("fill","#ff0000").put("size",23)));
+            org.json.JSONObject doc = new org.json.JSONObject().put("schema",1).put("locale","zh-CN")
+                    .put("width",360).put("height",600).put("dpi",160).put("mode","fit")
+                    .put("background","#182533").put("accent","#b29af0")
+                    .put("layers",new org.json.JSONArray().put(month).put(agenda).put(add).put(clock));
+            String meta = new org.json.JSONObject().put("kind",kind).put("doc",doc)
+                    .put("resources",new org.json.JSONObject()).toString();
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(header)) {
+                out.write(meta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (StudioStyles.save(activity,id,1,"ink","red") || StudioStyles.save(activity,id,1,"arrows",1)
+                    || !StudioStyles.save(activity,id,1,"ink","#112233") || !StudioStyles.save(activity,id,1,"arrows",true)
+                    || !"{}".equals(StudioStyles.values(activity,"remote.other",1)))
+                throw new AssertionError("Invalid style override or cross-theme leak");
+            if (!StudioStyles.save(activity,id,1,"ink",null)
+                    || new org.json.JSONObject(StudioStyles.values(activity,id,1)).has("ink"))
+                throw new AssertionError("Single setting reset");
+            for (String bad : new String[]{"file:///tmp/x","javascript:alert(1)","https://user@example.org/","intent://host"}) {
+                try {
+                    StudioPreviewActivity.browserIntent(bad);
+                    throw new AssertionError("Unexpected external scheme");
+                } catch (IllegalArgumentException expected) {}
+            }
+            Intent external = StudioPreviewActivity.browserIntent("https://example.org/news?q=1");
+            if (!Intent.ACTION_VIEW.equals(external.getAction()) || !external.hasCategory(Intent.CATEGORY_BROWSABLE))
+                throw new AssertionError("Invalid browser intent");
+            if (android.os.Build.VERSION.SDK_INT >= 29) checkSettingDialogs(activity,id);
+            runOnMainSync(() -> {
+                ViewGroup panel = StudioStyles.panel(activity,id,1,() -> {});
+                if (panel.getChildCount()!=8 || panel.findViewWithTag("studio-setting-arrows")==null
+                        || panel.findViewWithTag("studio-setting-rate")==null)
+                    throw new AssertionError("Installed style panel missing properties");
+                mounted = new StudioSurface(activity,id,1);
+                activity.addContentView(mounted,new ViewGroup.LayoutParams(720,1200));
+                web = browser(mounted);
+            });
+            waitFor("document.body.dataset.ready && document.querySelector('[data-calendar=next]')");
+            waitFor("performance.getEntriesByType('resource').some(e=>e.name.includes('interaction.json?'))");
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                // The two red separators are the only red ink in the installed
+                // theme. Check the actual WebView canvas on consecutive seconds.
+                evaluate("window.checkBlink=()=>{const c=document.querySelector('#screen'),next=+c.dataset.nextBlink;"
+                        +"if(!next||next%1000)return false;"
+                        +"const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;"
+                        +"let red=0;for(let i=0;i<pixels.length;i+=4)"
+                        +"if(pixels[i]>180&&pixels[i+1]<70&&pixels[i+2]<70)red++;"
+                        +"const lit=next%2000===1000;"
+                        +"if(lit?red===0:red!==0)throw Error('Wrong ink '+red+' at '+next);"
+                        +"window.firstBlink??=next;return next>window.firstBlink}");
+                waitFor("window.checkBlink()");
+            }
+            // A real Android touch stream must reach the calendar region and
+            // update both the date picker and the linked event form.
+            evaluate("document.querySelector('[data-calendar=jump]').click()");
+            waitFor("document.querySelector('md-dialog input[type=date]')");
+            evaluate("document.querySelector('md-dialog input').value='2032-01-31';document.querySelector('md-dialog md-filled-button').click()");
+            waitFor("!document.querySelector('md-dialog')");
+            SystemClock.sleep(400);
+            long start = SystemClock.uptimeMillis();
+            for (int step=0; step<=8; step++) {
+                final int index = step;
+                runOnMainSync(() -> {
+                    int action = index==0 ? android.view.MotionEvent.ACTION_DOWN : index==8 ?
+                            android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+                    android.view.MotionEvent event = android.view.MotionEvent.obtain(start, SystemClock.uptimeMillis(),
+                            action, mounted.getWidth()*(.8f-.075f*index), mounted.getHeight()*.3f, 0);
+                    boolean handled = mounted.dispatchTouchEvent(event);
+                    event.recycle();
+                    if (index==0 && !handled) throw new AssertionError("Calendar drag was not routed");
+                });
+                SystemClock.sleep(28);
+            }
+            waitFor("document.querySelector('[data-kind=month]').getAttribute('aria-busy')==='false'");
+            evaluate("document.querySelector('[data-control=add] md-filled-button').click()");
+            waitFor("document.querySelector('md-dialog input[type=date]')?.value==='2032-02-29'");
+            waitFor("getComputedStyle(document.querySelector('md-dialog input[type=text]')).opacity==='1'");
+            evaluate("document.querySelector('md-dialog input[type=text]').value='Studio 约会 & 100%';document.querySelector('md-dialog md-filled-button').click()");
+            waitFor("!document.querySelector('md-dialog')");
+            org.json.JSONArray saved = StudioScheduleStore.manual(activity,date);
+            if (saved.length()!=1 || !"Studio 约会 & 100%".equals(saved.getJSONObject(0).getString("title")))
+                throw new AssertionError("Local agenda was not persisted");
+            String rowId=saved.getJSONObject(0).getString("id");
+            evaluate("(async()=>{try{const api=await import(new URL('./player-ui.js',document.baseURI).href);"
+                    +"const day='2032-02-29', load=async()=>await (await fetch('./agenda.json?day='+day,{cache:'no-store'})).json();"
+                    +"const id=(await load()).items.find(i=>i.title==='Studio 约会 & 100%').id;"
+                    +"const edited=await api.localEdit('agenda',{day,id,op:'save',title:'Updated',hour:9,minute:15});"
+                    +"if(!edited.items.some(i=>i.id===id&&i.hour===9&&i.minute===15&&i.title==='Updated'))throw Error('edit');"
+                    +"const removed=await api.localEdit('agenda',{day,id,op:'delete'});"
+                    +"if(removed.items.some(i=>i.id===id))throw Error('remove');"
+                    +"window.agendaResult='pass'}catch(e){window.agendaResult=String(e)}})()");
+            waitFor("window.agendaResult");
+            if (!"true".equals(evaluate("window.agendaResult==='pass'"))
+                    || StudioScheduleStore.manual(activity,date).length()!=0)
+                throw new AssertionError("Local agenda update: "+evaluate("window.agendaResult"));
+            if (!"missing".equals(StudioAgenda.edit(activity,new org.json.JSONObject().put("day",day)
+                    .put("id",rowId).put("op","delete")).optString("error")))
+                throw new AssertionError("Stale event id");
+            StudioFiles.reset(activity,id);
+            if (!"{}".equals(StudioStyles.values(activity,id,1))) throw new AssertionError("Theme reset");
+        } finally {
+            runOnMainSync(() -> {
+                if (mounted!=null) {
+                    ((ViewGroup)mounted.getParent()).removeView(mounted);
+                    mounted.release(); mounted=null;
+                }
+                web=previous;
+            });
+            StudioFiles.preferences(activity).edit().remove("options."+id+".1").remove("style."+id).apply();
+            org.json.JSONArray rows = StudioScheduleStore.manual(activity,date);
+            for (int i=0; i<rows.length(); i++) {
+                org.json.JSONObject row=rows.getJSONObject(i);
+                if ("Studio 约会 & 100%".equals(row.optString("title")) || "Updated".equals(row.optString("title")))
+                    StudioScheduleStore.remove(activity,date,row.getString("id"));
+            }
+            if (!header.delete() && header.exists()) throw new AssertionError("Fixture cleanup");
+        }
+    }
+
     private void checkInteractions(StudioPreviewActivity activity) throws Exception {
         String id="remote.actions."+java.util.UUID.randomUUID();
         java.io.File header=StudioFiles.header(activity,id,1);
@@ -463,6 +671,7 @@ public final class StudioAcceptance extends Instrumentation {
             checkInstalledStatus(activity, false);
             checkInstalledStatus(activity, true);
             checkInteractions(activity);
+            checkPlanner(activity);
             if (checkWeather) checkLiveWeather(activity);
             if (checkInternet) checkNetworkFallback(activity);
             if (endpoint!=null) exerciseStore(activity,endpoint,cert);

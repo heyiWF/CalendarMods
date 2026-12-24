@@ -39,6 +39,8 @@ fun ImmersiveCalendar(theme: CalendarTheme, data: CalendarData, onExit: () -> Un
     var displayedDate by remember(theme.id, data.today) { mutableStateOf(data.today) }
     val exit by rememberUpdatedState(onExit)
     val haptics = LocalHapticFeedback.current
+    val host = androidx.compose.ui.platform.LocalContext.current
+    val installed = org.mods.themes.StudioFiles.installed(host,theme.id,theme.version)
     Box(modifier.fillMaxSize().testTag("immersive-${theme.name}")
         .semantics {
             testTagsAsResourceId = true
@@ -52,13 +54,12 @@ fun ImmersiveCalendar(theme: CalendarTheme, data: CalendarData, onExit: () -> Un
                 exit()
             })
         }
-        .then(if (style.interactive) Modifier else Modifier.pointerInput(Unit) {
+        .then(if (style.interactive || installed) Modifier else Modifier.pointerInput(Unit) {
             // Consume motion after touch slop so a slow swipe cannot become a long press.
             detectDragGestures { change, _ -> change.consume() }
         })) {
-        if (org.mods.themes.StudioFiles.installed(androidx.compose.ui.platform.LocalContext.current,theme.id,theme.version)) {
-            val host = androidx.compose.ui.platform.LocalContext.current
-            androidx.compose.runtime.key(theme.id, theme.version, style.scriptFaces, org.mods.themes.StudioFiles.rules(host,theme.id).toString()) {
+        if (installed) {
+            androidx.compose.runtime.key(theme.id, theme.version, style.scriptFaces, style.studioSettings, org.mods.themes.StudioFiles.rules(host,theme.id).toString()) {
                 androidx.compose.ui.viewinterop.AndroidView(
                     factory = { org.mods.themes.StudioSurface(it,theme.id,theme.version) },
                     modifier = Modifier.fillMaxSize(),onRelease = { it.release() },update = {})
