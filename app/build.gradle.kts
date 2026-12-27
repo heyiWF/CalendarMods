@@ -24,7 +24,7 @@ android {
         "themes.baseUrl must be an HTTPS base URL without a trailing slash"
     }
     defaultConfig {
-        buildConfigField("String", "QWEATHER_API_HOST", "\"${qweatherValue("apiHost", "devapi.qweather.com")}\"")
+        buildConfigField("String", "QWEATHER_API_HOST", "\"${qweatherValue("apiHost", "")}\"")
         buildConfigField("String", "QWEATHER_CREDENTIAL_ID", "\"${qweatherValue("credentialId", "")}\"")
         buildConfigField("String", "QWEATHER_DEVELOPER_ID", "\"${qweatherValue("developerId", "")}\"")
         buildConfigField("String", "QWEATHER_PROJECT_ID", "\"${qweatherValue("projectId", "")}\"")

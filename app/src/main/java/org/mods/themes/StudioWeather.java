@@ -45,8 +45,13 @@ final class StudioWeather {
         return "zh";
     }
 
+    static boolean isApiHost(String value) {
+        return value != null && value.length() <= 253
+                && value.matches("(?i)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+qweatherapi\\.com");
+    }
+
     private static boolean configured() {
-        return BuildConfig.QWEATHER_API_HOST.matches("[A-Za-z0-9.-]+")
+        return isApiHost(BuildConfig.QWEATHER_API_HOST)
                 && !BuildConfig.QWEATHER_CREDENTIAL_ID.isEmpty()
                 && !BuildConfig.QWEATHER_DEVELOPER_ID.isEmpty()
                 && !BuildConfig.QWEATHER_PROJECT_ID.isEmpty()

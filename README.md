@@ -106,6 +106,8 @@ CalendarMods 会随设备日期与时区更新。前台全屏跨过午夜时，�
 
 新版 Studio 主题和本地预览包支持 Material 按钮、开关、筛选标签、复选框、滑杆、确认弹窗及应用内消息。返回时先关闭弹窗，再返回上一页。底部的 QWeather 来源条可以搜索和选择天气城市，选择结果保存在本机。仅在显示相关内容时向和风天气请求实况、7 天预报或 24 小时预报。搜索词和所选城市坐标会直接发送给和风天气。
 
+天气使用和风天气 v1 和 GeoAPI v2。请将和风控制台「设置」里的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/) 填入本地的 `apiHost` 或 GitHub Actions 的仓库变量 `QWEATHER_API_HOST`，只填域名。非 PR 构建还需要四个仓库 Secrets（`QWEATHER_CREDENTIAL_ID`、`QWEATHER_DEVELOPER_ID`、`QWEATHER_PROJECT_ID`、`QWEATHER_PRIVATE_KEY_BASE64`）。配置缺失或主机无效时，构建仍可完成，天气功能会停用。
+
 按 [qweather.properties.example](qweather.properties.example) 在项目根目录配置 `qweather.properties`，或构建时用 `-Pqweather.file=/path/to/qweather.properties` 指定外部文件。客户端本地签名，天气独立于主题目录。**APK 中的私钥可以被提取**，请使用专用凭据并避免提交配置文件。未配置时可离线预览，缺少天气的字段显示占位符。Material Web、MDC Snackbar 和 QWeather Icons 的许可见 `assets/mods_studio/COMPONENT-NOTICES.txt`。
 
 ## 开始使用

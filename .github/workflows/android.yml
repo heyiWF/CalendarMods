@@ -44,9 +44,17 @@ jobs:
           QWEATHER_PROJECT_ID: ${{ secrets.QWEATHER_PROJECT_ID }}
           QWEATHER_PRIVATE_KEY_BASE64: ${{ secrets.QWEATHER_PRIVATE_KEY_BASE64 }}
         run: |
+          if [[ ! "${QWEATHER_API_HOST,,}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+qweatherapi\.com$ ]]; then
+            echo "::warning::Set QWEATHER_API_HOST to the dedicated hostname from QWeather Console. Weather is disabled."
+            exit 0
+          fi
+          if [[ -z "$QWEATHER_CREDENTIAL_ID" || -z "$QWEATHER_DEVELOPER_ID" || -z "$QWEATHER_PROJECT_ID" || -z "$QWEATHER_PRIVATE_KEY_BASE64" ]]; then
+            echo "::warning::QWeather signing credentials are incomplete. Weather is disabled."
+            exit 0
+          fi
           umask 077
           {
-            echo "apiHost=${QWEATHER_API_HOST:-devapi.qweather.com}"
+            echo "apiHost=${QWEATHER_API_HOST}"
             echo "credentialId=${QWEATHER_CREDENTIAL_ID}"
             echo "developerId=${QWEATHER_DEVELOPER_ID}"
             echo "projectId=${QWEATHER_PROJECT_ID}"

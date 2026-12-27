@@ -1,5 +1,7 @@
 # QWeather client configuration. Keep the real qweather.properties local and ignored.
-apiHost=devapi.qweather.com
+# Required for weather. Paste the dedicated hostname from Console > Settings.
+# Use only the hostname (e.g. xxxxxxxx.xx.qweatherapi.com), without https:// or a path.
+apiHost=
 credentialId=replace-with-credential-id
 developerId=replace-with-developer-id
 projectId=replace-with-project-id
