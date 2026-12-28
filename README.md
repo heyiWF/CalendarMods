@@ -104,7 +104,7 @@ CalendarMods 会随设备日期与时区更新。前台全屏跨过午夜时，�
 
 应用主题后，在样式面板的「主题专属设置」调整作者开放的颜色、字号、格式、开关等属性。设置按主题保存在本机，支持单项恢复默认。离线历法和节日字段使用 Tyme-Enhanced 快照，来源与覆盖范围见 [TYME-SOURCES.md](app/src/main/assets/mods_studio/TYME-SOURCES.md)。缺失数据留空。时间分隔符只按自身样式的行框居中，调整左右数字的字体不会改变冒号相对基线的偏移。
 
-新版 Studio 主题和本地预览包支持 Material 按钮、开关、筛选标签、复选框、滑杆、确认弹窗及应用内消息。返回时先关闭弹窗，再返回上一页。底部的 QWeather 来源条可以搜索和选择天气城市，选择结果保存在本机。仅在显示相关内容时向和风天气请求实况、7 天预报或 24 小时预报。搜索词和所选城市坐标会直接发送给和风天气。
+新版 Studio 主题和本地预览包支持 Material 按钮、开关、筛选标签、复选框、滑杆、确认弹窗及应用内消息。返回时先关闭弹窗，再返回上一页。点击底部的城市按钮可以搜索和选择天气城市，选择结果保存在本机。只有实际查询天气的 Studio 主题才会在自己的「样式设置 → 天气」板块底部显示和风天气署名。各主题版本独立记录，内置主题不显示署名。仅在显示相关内容时向和风天气请求实况、7 天预报或 24 小时预报。搜索词和所选城市坐标会直接发送给和风天气。
 
 天气使用和风天气 v1 和 GeoAPI v2。请将和风控制台「设置」里的[专属 API Host](https://dev.qweather.com/docs/configuration/api-host/) 填入本地的 `apiHost` 或 GitHub Actions 的仓库变量 `QWEATHER_API_HOST`，只填域名。非 PR 构建还需要四个仓库 Secrets（`QWEATHER_CREDENTIAL_ID`、`QWEATHER_DEVELOPER_ID`、`QWEATHER_PROJECT_ID`、`QWEATHER_PRIVATE_KEY_BASE64`）。配置缺失或主机无效时，构建仍可完成，天气功能会停用。
 

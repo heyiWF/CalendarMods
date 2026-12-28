@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Called on WebView's interception workers only. The theme cannot supply a URL,
- * coordinates, credentials or forecast length. Only an explicit city pick persists. */
+ * coordinates, credentials or forecast length. Forecast data stays in memory. */
 final class StudioWeather {
     private final Context context;
     private final SharedPreferences prefs;
@@ -142,7 +142,7 @@ final class StudioWeather {
         return null;
     }
 
-    JSONObject snapshot(Uri uri) throws JSONException {
+    JSONObject snapshot(Uri uri, String themeId, int version) throws JSONException {
         String lang=language(uri.getQueryParameter("lang"));
         boolean zh=lang.startsWith("zh");
         JSONObject data=new JSONObject();
@@ -158,6 +158,8 @@ final class StudioWeather {
             double lat=city.getDouble("lat"),lon=city.getDouble("lon");
             if (!(Math.abs(lat)<=90 && Math.abs(lon)<=180)) throw new IllegalArgumentException();
             String coords=String.format(Locale.ROOT,"/%.2f/%.2f?localTime=true&lang=%s",lat,lon,lang);
+            // A cached reading uses the same provider. Unconfigured or city-less themes never get here.
+            StudioFiles.recordWeatherRequest(context, themeId, version);
             for (String part:Arrays.asList("current","daily","hourly")) {
                 if (!Arrays.asList(parts.split(",")).contains(part)) continue;
                 try {

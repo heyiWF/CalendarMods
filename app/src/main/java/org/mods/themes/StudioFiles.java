@@ -165,6 +165,16 @@ public final class StudioFiles {
                 .putString("info."+item.id+"."+item.version,item.details.toString()).apply();
     }
 
+    // A newer revision can remove all weather layers. Previews have no installed theme id.
+    static void recordWeatherRequest(Context context, String id, int version) {
+        if (id == null || weatherRequested(context, id, version)) return;
+        preferences(context).edit().putBoolean("weather." + id + "." + version, true).apply();
+    }
+
+    public static boolean weatherRequested(Context context, String id, int version) {
+        return preferences(context).getBoolean("weather." + id + "." + version, false);
+    }
+
     public static JSONObject info(Context context, String id, int version) {
         try { return new JSONObject(preferences(context).getString("info."+id+"."+version, "{}")); }
         catch (JSONException ignored) { return new JSONObject(); }

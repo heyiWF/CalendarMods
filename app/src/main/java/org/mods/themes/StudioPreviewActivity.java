@@ -125,7 +125,7 @@ public final class StudioPreviewActivity extends ComponentActivity {
                             interaction.update(url.getEncodedQuery());
                             return json("{}");
                         }
-                        if ("weather.json".equals(name)) return json(weather.snapshot(url).toString());
+                        if ("weather.json".equals(name)) return json(weather.snapshot(url, id, version).toString());
                         if ("cities.json".equals(name)) return json(weather.cities(url).toString());
                         if ("status.json".equals(name)) {
                             return new WebResourceResponse("application/json", "UTF-8",

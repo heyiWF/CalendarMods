@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -17,26 +18,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal enum class ImageFill(val title: String, val description: String, val scale: ContentScale) {
     CROP("等比填充", "铺满图片区域，边缘可能被裁切", ContentScale.Crop),
@@ -244,6 +252,13 @@ internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: The
                         )
                     }
                     Text("可按中文与非中文更换字体，或展开时间、日期和辅助文字，分别设置字体、大小和切换动画。")
+                    if (org.mods.themes.StudioFiles.weatherRequested(context, theme.id, theme.version)) {
+                        HorizontalDivider()
+                        Column(Modifier.fillMaxWidth()) {
+                            Text("天气", style = MaterialTheme.typography.titleMedium)
+                            WeatherAttribution()
+                        }
+                    }
                     return@controls
                 }
                 StyleSwitch("翻页动画", "日期切换时播放动画；关闭后直接切换。",
@@ -331,6 +346,34 @@ internal fun ThemeStyleSheet(theme: CalendarTheme, style: ThemeStyle, store: The
                 Text("完成")
             }
         }
+    }
+}
+
+@Composable
+private fun WeatherAttribution() {
+    val uriHandler = LocalUriHandler.current
+    val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = .62f)
+    val style = TextStyle(
+        fontSize = 8.sp,
+        lineHeight = 10.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
+    val iconSize = with(LocalDensity.current) { 8.sp.toDp() }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
+            runCatching { uriHandler.openUri("https://www.qweather.com") }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+    ) {
+        Text("天气服务由", color = ink, style = style)
+        Icon(
+            painter = painterResource(R.drawable.ic_qweather_attribution),
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(iconSize),
+        )
+        Text("和风天气 驱动", color = ink, style = style)
     }
 }
 
