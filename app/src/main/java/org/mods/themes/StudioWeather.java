@@ -4,8 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 
-import com.calendarmods.BuildConfig;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,24 +48,15 @@ final class StudioWeather {
                 && value.matches("(?i)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+qweatherapi\\.com");
     }
 
-    private static boolean configured() {
-        return isApiHost(BuildConfig.QWEATHER_API_HOST)
-                && !BuildConfig.QWEATHER_CREDENTIAL_ID.isEmpty()
-                && !BuildConfig.QWEATHER_DEVELOPER_ID.isEmpty()
-                && !BuildConfig.QWEATHER_PROJECT_ID.isEmpty()
-                && !BuildConfig.QWEATHER_PRIVATE_KEY_BASE64.isEmpty()
-                && !BuildConfig.QWEATHER_CREDENTIAL_ID.startsWith("replace-");
-    }
-
     private JSONObject request(String path) throws Exception {
         HttpsURLConnection connection = (HttpsURLConnection)
-                new URL("https://"+BuildConfig.QWEATHER_API_HOST+path).openConnection();
+                new URL("https://"+WeatherRoute.HOST+path).openConnection();
         try {
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
-            connection.setRequestProperty("Authorization","Bearer "+QWeatherSigner.token());
+            WeatherRoute.authorize(connection);
             int status = connection.getResponseCode();
             if (status != 200) throw new IOException("QWeather HTTP "+status);
             // Android transparently decompresses gzip before the size check.
@@ -109,7 +98,7 @@ final class StudioWeather {
     }
 
     synchronized JSONObject cities(Uri uri) throws JSONException {
-        if (!configured()) throw new IllegalStateException();
+        if (!WeatherRoute.isConfigured()) throw new IllegalStateException();
         String pick = uri.getQueryParameter("pick");
         if (pick!=null) {
             JSONObject city = results.get(pick);
@@ -146,7 +135,7 @@ final class StudioWeather {
         String lang=language(uri.getQueryParameter("lang"));
         boolean zh=lang.startsWith("zh");
         JSONObject data=new JSONObject();
-        if (!configured()) return data.put("error",zh?"天气未配置":"Weather not configured");
+        if (!WeatherRoute.isConfigured()) return data.put("error",zh?"天气未配置":"Weather not configured");
         String parts=uri.getQueryParameter("parts");
         if (parts==null || !parts.matches("(current|daily|hourly)(,(current|daily|hourly)){0,2}"))
             throw new IllegalArgumentException();

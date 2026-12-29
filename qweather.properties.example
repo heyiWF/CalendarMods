@@ -1,6 +1,7 @@
-# QWeather client configuration. Keep the real qweather.properties local and ignored.
-# Required for weather. Paste the dedicated hostname from Console > Settings.
-# Use only the hostname (e.g. xxxxxxxx.xx.qweatherapi.com), without https:// or a path.
+# Default builds use https://clockmods-weather.ibristlecone.workers.dev and ignore this file.
+# Only -Pqweather.direct=true enables legacy signing and embeds credentials in the APK.
+# Keep qweather.properties local and ignored. Use -Pqweather.file=... for a separate file.
+# Dedicated hostname only (e.g. xxxxxxxx.xx.qweatherapi.com), without scheme or path.
 apiHost=
 credentialId=replace-with-credential-id
 developerId=replace-with-developer-id

@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      direct_weather:
+        description: 'Legacy direct signing (embeds extractable QWeather secrets in the APK)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,10 +38,8 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
 
-      # CI APKs intentionally embed the maintainer-provided QWeather credentials.
-      # Pull-request builds continue to skip injection.
-      - name: Write local QWeather config
-        if: github.event_name != 'pull_request'
+      - name: Configure legacy QWeather signing (manual opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.direct_weather
         env:
           QWEATHER_API_HOST: ${{ vars.QWEATHER_API_HOST }}
           QWEATHER_CREDENTIAL_ID: ${{ secrets.QWEATHER_CREDENTIAL_ID }}
@@ -45,12 +48,12 @@ jobs:
           QWEATHER_PRIVATE_KEY_BASE64: ${{ secrets.QWEATHER_PRIVATE_KEY_BASE64 }}
         run: |
           if [[ ! "${QWEATHER_API_HOST,,}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+qweatherapi\.com$ ]]; then
-            echo "::warning::Set QWEATHER_API_HOST to the dedicated hostname from QWeather Console. Weather is disabled."
-            exit 0
+            echo "::error::Set QWEATHER_API_HOST to the dedicated hostname from QWeather Console."
+            exit 1
           fi
           if [[ -z "$QWEATHER_CREDENTIAL_ID" || -z "$QWEATHER_DEVELOPER_ID" || -z "$QWEATHER_PROJECT_ID" || -z "$QWEATHER_PRIVATE_KEY_BASE64" ]]; then
-            echo "::warning::QWeather signing credentials are incomplete. Weather is disabled."
-            exit 0
+            echo "::error::QWeather signing credentials are incomplete."
+            exit 1
           fi
           umask 077
           {
@@ -60,9 +63,10 @@ jobs:
             echo "projectId=${QWEATHER_PROJECT_ID}"
             echo "privateKeyBase64=${QWEATHER_PRIVATE_KEY_BASE64}"
           } > qweather.properties
+          echo 'DIRECT_WEATHER=true' >> "$GITHUB_ENV"
 
       - name: Test, lint and build installable debug APK
-        run: ./gradlew --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew -Pqweather.direct="${DIRECT_WEATHER:-false}" --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug
 
       - name: Remove local QWeather configuration
         if: always()
