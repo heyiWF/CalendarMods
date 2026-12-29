@@ -21,9 +21,13 @@ final class WeatherRoute {
     }
 
     static void authorize(HttpURLConnection connection) throws Exception {
-        if (!isConfigured() || !HOST.equalsIgnoreCase(connection.getURL().getHost())) {
+        if (!isConfigured() || !"https".equalsIgnoreCase(connection.getURL().getProtocol())
+                || !HOST.equalsIgnoreCase(connection.getURL().getHost())) {
             throw new IllegalStateException("Invalid QWeather signing destination");
         }
-        connection.setRequestProperty("Authorization", "Bearer " + QWeatherSigner.token());
+        connection.setRequestProperty("Authorization", "Bearer " + QWeatherSigner.token(
+                BuildConfig.QWEATHER_CREDENTIAL_ID, BuildConfig.QWEATHER_DEVELOPER_ID,
+                BuildConfig.QWEATHER_PROJECT_ID, BuildConfig.QWEATHER_PRIVATE_KEY_BASE64,
+                System.currentTimeMillis() / 1000L));
     }
 }

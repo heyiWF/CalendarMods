@@ -1,9 +1,12 @@
 # Default builds use https://clockmods-weather.ibristlecone.workers.dev and ignore this file.
-# Only -Pqweather.direct=true enables legacy signing and embeds credentials in the APK.
+# Only -Pqweather.direct=true enables per-request JWT signing and embeds credentials in the APK.
 # Keep qweather.properties local and ignored. Use -Pqweather.file=... for a separate file.
 # Dedicated hostname only (e.g. xxxxxxxx.xx.qweatherapi.com), without scheme or path.
 apiHost=
 credentialId=replace-with-credential-id
 developerId=replace-with-developer-id
 projectId=replace-with-project-id
-privateKeyBase64=replace-with-base64-ed25519-private-key
+# Supply a PKCS#8 Ed25519 PEM file relative to this properties file, or use the legacy Base64 field.
+# privateKeyFile takes priority. Never use a fixed JWT or the production Worker's key here.
+privateKeyFile=
+privateKeyBase64=

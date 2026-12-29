@@ -1,3 +1,6 @@
+import java.security.KeyFactory
+import java.security.spec.PKCS8EncodedKeySpec
+import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -12,6 +15,17 @@ val qweatherProperties = Properties()
 val qweatherFile = rootProject.file(providers.gradleProperty("qweather.file").getOrElse("qweather.properties"))
 if (directWeather && qweatherFile.isFile) {
     qweatherFile.inputStream().use(qweatherProperties::load)
+    // Only opt-in builds read the signing key. No token is minted at build time.
+    val keyFile = qweatherProperties.getProperty("privateKeyFile", "").trim()
+    val raw = if (keyFile.isNotEmpty()) qweatherFile.parentFile.resolve(keyFile).readText()
+              else qweatherProperties.getProperty("privateKeyBase64", "")
+    if (keyFile.isNotEmpty() || (raw.isNotBlank() && !raw.startsWith("replace-"))) {
+        val encoded = raw.replace("-----BEGIN PRIVATE KEY-----", "").replace("-----END PRIVATE KEY-----", "")
+            .filterNot { it.isWhitespace() }.replace('-', '+').replace('_', '/')
+        val key = Base64.getDecoder().decode(encoded)
+        KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(key))
+        qweatherProperties.setProperty("privateKeyBase64", Base64.getEncoder().encodeToString(key))
+    }
 }
 
 fun qweatherValue(key: String, fallback: String): String =
