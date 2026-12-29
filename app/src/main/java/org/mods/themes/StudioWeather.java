@@ -49,16 +49,18 @@ final class StudioWeather {
     }
 
     private JSONObject request(String path) throws Exception {
-        HttpsURLConnection connection = (HttpsURLConnection)
-                new URL("https://"+WeatherRoute.HOST+path).openConnection();
+        return WeatherRequest.get(path, this::requestAt);
+    }
+
+    private JSONObject requestAt(URL url) throws Exception {
+        HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
         try {
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             WeatherRoute.authorize(connection);
-            int status = connection.getResponseCode();
-            if (status != 200) throw new IOException("QWeather HTTP "+status);
+            WeatherRequest.checkStatus(connection.getResponseCode());
             // Android transparently decompresses gzip before the size check.
             try (InputStream input = connection.getInputStream()) {
                 return new JSONObject(new String(ThemeFeed.read(input,512*1024,null),StandardCharsets.UTF_8));

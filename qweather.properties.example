@@ -1,4 +1,5 @@
-# Default builds use https://clockmods-weather.ibristlecone.workers.dev and ignore this file.
+# Default builds use https://weather.greenlandshadow.me with https://clockmods-weather.ibristlecone.workers.dev as fallback.
+# This file is ignored unless direct access is explicitly enabled.
 # Only -Pqweather.direct=true enables per-request JWT signing and embeds credentials in the APK.
 # Keep qweather.properties local and ignored. Use -Pqweather.file=... for a separate file.
 # Dedicated hostname only (e.g. xxxxxxxx.xx.qweatherapi.com), without scheme or path.

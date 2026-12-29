@@ -4,7 +4,8 @@ import java.net.HttpURLConnection;
 
 /** The Worker owns upstream credentials. Never fall back to client signing. */
 final class WeatherRoute {
-    static final String HOST = "clockmods-weather.ibristlecone.workers.dev";
+    static final String HOST = "weather.greenlandshadow.me";
+    static final String FALLBACK_HOST = "clockmods-weather.ibristlecone.workers.dev";
 
     static boolean isConfigured() { return true; }
 

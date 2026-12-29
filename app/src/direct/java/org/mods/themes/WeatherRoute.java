@@ -7,6 +7,7 @@ import java.net.HttpURLConnection;
 /** Only compiled with -Pqweather.direct=true. */
 final class WeatherRoute {
     static final String HOST = BuildConfig.QWEATHER_API_HOST;
+    static final String FALLBACK_HOST = null; // Never forward signed requests to a proxy.
 
     static boolean isConfigured() {
         return StudioWeather.isApiHost(HOST)
