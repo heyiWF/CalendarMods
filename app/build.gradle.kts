@@ -8,11 +8,11 @@ android {
     namespace = "com.calendarmods"
     compileSdk = 37
     defaultConfig {
-        applicationId = providers.gradleProperty("calendarmods.applicationId").getOrElse("com.calendarmods")
+        applicationId = providers.gradleProperty("calendarmods.applicationId").getOrElse("com.calendarmods.almanac2027")
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 20270101
+        versionName = "2027.1"
         testInstrumentationRunner = "com.calendarmods.CalendarAcceptanceInstrumentation"
     }
     buildFeatures { compose = true }
@@ -28,9 +28,9 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.foundation:foundation")
-    // Material 3 Expressive circular wavy progress indicators.
-    implementation("androidx.compose.material3:material3:1.5.0-beta01")
+    implementation("androidx.compose.material3:material3:1.5.0")
+    implementation("androidx.compose.material3.adaptive:adaptive:1.3.0")
     implementation("androidx.compose.ui:ui")
-    implementation("cn.6tail:tyme4j:1.5.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

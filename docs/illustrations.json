@@ -1,0 +1,528 @@
+{
+  "tool": "OpenAI image_gen, text-to-image",
+  "prefixes": {
+    "monochrome": "Use case: illustration-story.\nAsset type: fresh high-definition master artwork for one spot illustration in a traditional Chinese tear-off almanac, to be printed in one spot color by the typesetter. Redraw from your own hand as a NEW original illustration.\nArt direction: A genuine old-fashioned south-Chinese paper calendar print, natural confident carved ink stroke edges, carefully drawn fine detail, completely clean sharp artwork ready for high-resolution offset printing. Strictly monochrome rich BLACK ink on PURE WHITE #ffffff seamless background. No color, paper texture, gray background, blur, scanning artifacts, simulated newsprint halftone, digital drop shadows or vignetting. Leave the white spaces white. No bounding box. The illustration is standalone, straight-on, no surrounding calendar or page layout. \nImportant: NO text, lettering, writing, calligraphy, Chinese characters, dates, numbers, border, signature, seal, label, watermark or logo. Fill the specified aspect ratio with the complete scene, leaving only a slim 3% white clearance around all silhouettes. Never crop a figure.\n"
+  },
+  "images": {
+    "1": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "b7babc0b8f3ef4d061113696c0654a15c12ce95f09ca810b377b7dc7ba365529",
+      "master": "10bafce50aff622f1aeb3370bf00527206b03255e04d64fc46f7b5bf26470027",
+      "prompt": "Format: square, 2048 x 2048 high-resolution. Five round-cheeked lively Chinese little boys in traditional long-sleeved brocade tunics, embroidered vests, loose trousers and cloth shoes dancing a single little festival dragon in a tight, roughly circular cluster. A joyful vintage Chinese nianhua 年画, the children have old-style shaved heads with two little tufts or topknots and big happy eyes. Exactly five fully dressed children. An energetic little dragon's single elaborate horned, bearded head is near the top in profile turning left toward the raised round flaming pearl at far upper left; one child stands beneath its head and holds it high, two children carry loops of its short scaly sinuous body to the right, a child holds the flaming pearl high to left. A round happy child in the center foreground in a dark patterned jacket runs toward us with arms spread. Show movement, detailed costume embroidery, sparkling expressions. Render like masterful finely engraved monochrome Chinese New Year's print with strong dark blacks, carefully graduated ink wash shadows and white highlights on faces, intricate dark fabric. White ground only, no lanterns, no other props, no landscape.",
+      "prefix": "monochrome"
+    },
+    "5": {
+      "width": 1561,
+      "height": 1008,
+      "webp": "141c9ee2634f65b8d2a2c3997887c1d775f19eb64cd50d12287e69a87b985aec",
+      "master": "9631311b17f3278193471780fe2dc3d67239aa03e18da39fb4f2bb82747466f5",
+      "prompt": "Format: wide landscape ratio 1.55:1, 2560 by 1640. The Minor Cold season in winter. A very spare composition in old Chinese ink brush woodcut line art, restrained economical strokes. Pure binary black and white. A tiny solitary fisherman bends over on the left, facing right, on his narrow black boat on a vast still white lake. A single small wind-swept pine grows in the middle distance on an island of craggy sloping snow-covered rocks looming up on the right. A far low mountain range and long clouds in sparse horizontal strokes in upper right only. Some scattered dots and streaks defining ripples in lower left. Leave the entire top left third completely white and empty, lots of white air and snow. Only a small amount of solid dark black. No shading.",
+      "prefix": "monochrome"
+    },
+    "10": {
+      "width": 1635,
+      "height": 962,
+      "webp": "3896da9faae6d8b01bc9e18d1314bd00ae7ec5a4438d620adb49223a8855e758",
+      "master": "6a358003022df8fffa03f10445a7fc9fdb661a85671c9f6e74dbfcd0c124173f",
+      "prompt": "Format: landscape 1.7 to 1, 2560 by 1500. Chinese People's Police Day, as an old-fashioned elegant Chinese realist engraved poster, with varying fine grayscale tonal washes and solid dark uniforms. Three uniformed Chinese civilian police officers seen from the waist up, standing proudly at attention in a row across center and right in current dark dress uniforms with accurate silver insignia, shoulder straps, black ties, peaked police caps. A young female officer on left salutes with right hand to her brow, two young men beside her looking into the distance, facing towards upper left. On the far left a tall carved white marble Chinese ceremonial pillar, winding dragon, lion on top, ornate wings, in background. Bright rays and peaceful white doves flying in the clouds, small distant Chinese city skyscrapers. Top left corner and bottom strip fade to completely white, no frame, vignette edges subtly soften into white margins as in a vintage printed almanac, keep main subjects sharp, light faces. No words on the uniforms.",
+      "prefix": "monochrome"
+    },
+    "20": {
+      "width": 1562,
+      "height": 1007,
+      "webp": "36bf34c8847ed6531be9709543ad9353ba6dbf8dbef21dcd6d4f9f4a98483071",
+      "master": "8e090437c8eb713ff081f1c79c4c6022cdd391d4300741c035dbb7a56ef77a3e",
+      "prompt": "Format: wide horizontal 1.55:1. The Great Cold Chinese solar term: a lone, ancient, jagged, heavily gnarled and twisted low plum tree in bloom on pure white ground, in the archaic angular freehand brush style of a South Chinese almanac woodcut, deep black chunky dry-brush carved trunk at bottom center rises in one jagged zigzag arc sweeping out to far left curved hanging twig and sprigs, several tall vertical broken branches rise through center and right, a scattering of exquisite tiny white round five-petal plum blossoms outlined in black on the highest twigs in middle and right, fine sinewy sharp angular twigs in silhouette. The upper left corner entirely white. A few clusters of buds at tips of bare branches. No leaves, no roots, no ground, no landscape, no birds or extraneous objects. Pure black strokes on white, strong characterful irregular ink lines, NO tonal shading.",
+      "prefix": "monochrome"
+    },
+    "35": {
+      "width": 1510,
+      "height": 1041,
+      "webp": "f3e3952efabfcd7ad3ea5d7d7fb1fc3478a83eb80c63041f453fed00446b1dff",
+      "master": "cedae947b6e14c135b280e3308569cd054083af5ed366e97ba777aa5631ed0fa",
+      "prompt": "Format: landscape 1.45:1. Old woodcut in black brush strokes with NO halftone or gray shading. Early spring, exactly three barn swallows darting and careening along a thin weeping willow branch. A single thin knotted willow bough arcs across the left half of the upper part of this white scene from left toward center; many long fine hanging tendrils with tiny new shoots on the delicate tips sweep in the wind down toward lower right. Two large swallows in midflight grouped in upper right flying to left with long forked tails pointing to right, one dives down at an angle, one with white breast. Third swallow on lower left flies to left with wings up. Strong bold black silhouette wings. White negative space, open airy simplicity, no ground, no landscape. No other birds.",
+      "prefix": "monochrome"
+    },
+    "36": {
+      "width": 1500,
+      "height": 1049,
+      "webp": "ada63fd1603aa87f7238f54f5ade01875a26b9f6b32d9a320dff8a51fa68c8f4",
+      "master": "2c232f433660b23d08561b8aa64638ed5a3c8c4dbf1f8ae115f6a66014b79220",
+      "prompt": "Format: landscape 1.43 to 1, high definition. Chinese Lunar New Year's Eve in an old southern Chinese family courtyard, traditional Chinese meticulous line engraving nianhua print with dark hatching and soft ink washes. Joyful six-person reunion. An elderly smiling grandfather in embroidered dark long silk robe and a little round cap sitting in the center right and a grandmother with hair in a bun seated center left. A little boy in a traditional silk brocade jacket and pigtail kneels to greet them in the middle, a girl in similar festive dress stands with her back to viewer at far left clasping her hands in salute. Their parents in fine late Qing era robes stand on each side smiling at the children. A round floral porcelain garden stool at lower right. A flowering plum branch, lattice shutters, red lantern made in black ink with tassels at far right. IMPORTANT keep the middle upper margin empty and leave the center bottom strip lighter; all faces in middle. No words, no couplets, no placards, no bunting or banner or lanterns across middle. White margin.",
+      "prefix": "monochrome"
+    },
+    "37": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "bb6f7500ffae73e9c332385e012d36c249204b9eb5aa8ddc31e8a3a28ef839ad",
+      "master": "eba66202766846a289f66ea4ee53e2580ce992cba5ebc554b03a6526b29505b6",
+      "prompt": "Square format 1:1 at highest possible resolution for a Chinese New Year's print. Five chubby Chinese children, fully dressed in traditional long tunics and trousers, cloth slippers, shaved heads with tufts in small buns tied with ribbons. Ink line art, dark spot solids contrasting white, an old-school Chinese nianhua print. Composition of the children is strictly triangular, the crowd grouped towards the BOTTOM of this square picture. In the center foreground two laughing little boys in dark tunics with white pants are together carrying a big round white sack brimming with silver ingots, holding one rim each, leave front of sack blank. Behind them a third boy holding a bowl of peaches. At far left a standing boy in white holds a flagpole with a TALL, NARROW, flat BLACK rectangular vertical hanging banner which is completely blank, no writing, tilted slightly towards the left. A fifth child behind him carries a long diagonal bamboo pole stretching towards upper right with just ONE small oval BLACK lantern dangling from it. No writing on any props. Minimal facial shading, fine engraved outlines, large bright white areas, pure black cloth shapes, clear white faces with bright shaded cheeks. No ground or other decorations, no coins outside the bag, absolutely no letters or characters anywhere.",
+      "prefix": "monochrome"
+    },
+    "38": {
+      "width": 1430,
+      "height": 1100,
+      "webp": "059f2dabbbe8c6d5b5beeb60032e7791087c661b7c564e5a36d2535835bdd268",
+      "master": "5a38097dcf4f6d241386bdb111f7c5c728006669960524d6fe97d849bebcec14",
+      "prompt": "Wide format 1.3:1 highest possible resolution. Exquisite traditional Chinese New Year fine airbrushed nianhua illustration of Shouxing the god of Longevity with six children. A delicate intensely detailed old-fashioned Chinese offset print. Soft gradients of black and white ink. Centered triangular composition. Large smiling elderly Chinese man in the center, with a very prominent bald dome-shaped forehead, flowing white moustache and a long white beard in two streams, traditional dark brocaded silk robes. He holds the dragon-shaped staff of longevity with gourds on our left. At chest level he presents a large perfectly plain BLACK diamond-shaped placard with a fine little auspicious knot pattern in the corners. Leave center of placard completely blank. Several little bats floating above him. A laughing Chinese little boy in embroidered jacket with a big lotus at his feet on our left, a little girl in elaborate hairdress with a bowl of flowers below center, a little spotted deer on our right behind the girl. Four more small laughing Chinese children wearing traditional embroidered long-sleeved silk tunics, trousers, little shoes, one child playing a bamboo flute, in two groups along the BOTTOM edge on both sides. Scattered lucky coins, ingots on ground. Please keep upper left and upper right corners empty white as the group forms a broad pyramid. Absolutely NO writing, no Chinese characters, no calligraphy. White background, no frame, no other decorations.",
+      "prefix": "monochrome"
+    },
+    "39": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "8282b6faced26f91325994834609dd199d8a451d11491a455de18967b3c5ca57",
+      "master": "8932392c7bffd054fe1835acd0c39f86664d57b92d8be2a0841827cc56a01dc0",
+      "prompt": "Portrait close to square, 1:1 highest possible resolution. Traditional Chinese New Year woodcut line print, the God of Wealth Caishen in front-facing pose with long flowing straight BLACK beard, a traditional symmetrical wide ornate mandarin hat with great round pearls and floral flaps to both sides. He stands tall in the CENTER in gorgeous deep black satin robes with white patterned trim and swirling brocade embroidery, looking at viewer. Holds a single large gold ingot on raised palm to viewer's left; he has a large ceremonial ruyi scepter in his left hand on viewer's right. Behind him a semicircle of thin straight radiating lines creating an open aura around his crown. In foreground a broad round Chinese traditional treasure basin on tiny feet with a Greek key pattern and THREE round plain solid black medallions on the front arranged horizontally, brimming with a pyramid of traditional pointed oval gold ingots, rolls of lucky coins. FOUR fully clothed smiling little Chinese boys in traditional round hair buns and embroidered silk clothing. Two boys on the left, one playfully holding a large Chinese coin with a square hole and the other in the foreground holding a small, completely BLANK white signboard in the shape of a shallow curved fan above his head. Two boys on right, one with streaming ribbons holding the staff of the scepter and the other carrying a large peach over his shoulder. Symmetrical festive traditional nianhua. Strong black and white shapes, old engraving thin expressive line work, no gray, pure white ground, NO lettering in any part of the image, no character on signs or props. Leave top corners white.",
+      "prefix": "monochrome"
+    },
+    "44": {
+      "width": 1086,
+      "height": 1448,
+      "webp": "80fe75a9d0fefb6117e563be1e6ddacd4b145b9826e93413a0d5b4621f7d18ef",
+      "master": "64a3d2c0890a4151f189aae62c91173b84d8ee7dcf1efec250b8d3a7bff7e0ac",
+      "prompt": "Format: portrait 3:4. Lifelike full-length traditional Chinese ancestor portrait engraving for the folk calendar Tai Sui observance, one mature Chinese court official in black Ming dynasty mandarin round neck long robes and an official's black hat with short flaps, seated in an imposing ceremonial frontal pose looking slightly to viewer's right. A gentle stoic face, thin mustache, slight gray beard, small round ceremonial fan handle held to chest by his right hand mostly hidden in long sleeves, left hand resting on knee. Robes drape over wide spread knees all the way down to embroidered black shoes on a low footstool. Deep black embroidered silk with glints in the lapels, subtle dragon brocade, fine detailed modeled face and hands. Simple neat dark black seated silhouette. Isolated on pure white background, no throne back, no context or other decoration.",
+      "prefix": "monochrome"
+    },
+    "45": {
+      "width": 1610,
+      "height": 977,
+      "webp": "2cd544e4b1a8b8b49851b4723bb4bfd5a6506d7bbc620fa36dbe0c5d962de847",
+      "master": "58f8ce37c426363ceae314ef8309982bc2cb41268a9d5d9ae05f4a3b965e8003",
+      "prompt": "Format horizontal 1.65:1. Valentine's Day in the style of a lush romantic black and white 1970s Chinese calendar engraving, smoothly modelled light and soft ink tonal washes. Profile view, wedding couple embracing, a young east Asian bride to left in flowing white wedding gown and veil with a floral hair ornament and earrings, head inclined downward, dark swept up curls, a handsome clean-shaven east Asian groom on right with swept black hair in a black suit, white shirt and dark tie, looking down tenderly into her eyes. Their hands meet in foreground at his chest, bride reaches towards his shoulder. Waist up, her white veil waves across behind their heads toward far left in a heart-like curve, a large lush elegant bouquet of roses at far lower left. Soft tonal cloud in the background diffusing to pure white ground. No text, no date, no lettering.",
+      "prefix": "monochrome"
+    },
+    "50": {
+      "width": 1659,
+      "height": 948,
+      "webp": "eaec7cd099a3b987ea1bd3083138a2ff4ff583d931ac456dd006fc4c97f65fe9",
+      "master": "4637951ebd37af904b34710e5edf8e50518298638cbf0fd2edc77381e2295e26",
+      "prompt": "Landscape composition, ratio 1.75:1. Rain Water solar term 雨水. Pure binary black brush strokes of varying widths on white, expressive economical spare South Chinese woodcut. Serene spring lake, sparse strokes. In near left foreground on a low island, a thick cluster of little weeping willows and a tiny simple fisherman's cabin with pitched roof, darker brush-painted reeds to their right, all mirrored in long sweeping black brush strokes pulling across bottom left, pointing toward the right. Far away at top right a delicate thin belt of low undulating distant hills, long ragged islands and horizontal clouds. A tiny punt with a slanting pole in middle right. Lots of empty white, upper left is blank. No gray tones.",
+      "prefix": "monochrome"
+    },
+    "51": {
+      "width": 1587,
+      "height": 991,
+      "webp": "55f33d07a3bcaeeaa55888cf75c90fee4fdc23e1b5b9fb01020c8297e3ccc4d7",
+      "master": "1360b60316d526eb0fc846703d607a6c19d8aa4da5993b492ae8d36c3cce94de",
+      "prompt": "Landscape 1.6:1. Wildly joyful traditional Chinese paper-cut style engraving for the Lantern festival, children carrying a little dragon lantern on poles. Group of exactly four laughing, fully clothed, chubby Chinese children with traditional tufts of hair, embroidered jackets, trousers and little cloth shoes, dancing and skipping. At upper left one child holds high a large patterned ball on a staff. Above and to their right a festive playful small Chinese dragon has a large ornate head with two horns, round glistening eyes, flared whiskers, an undulating scaly sinuous body that loops horizontally across upper third and curving tail tip at left, the children peep out between the loops. Dancing, forward motion. One chubby boy at the front lower right. Tomboyish smiling faces, traditional late Qing-era printed Chinese nianhua; intricate dark fabric and brilliant white highlights. White ground, no background items or scenery. Compact wide composition.",
+      "prefix": "monochrome"
+    },
+    "62": {
+      "width": 1024,
+      "height": 1536,
+      "webp": "22ad45b26f2b6900ccde95245cdf9ce3f4acdf647ec8fd390c5f4e61320b0200",
+      "master": "09b0ec92f3bc43d12fa6d583e0fa7095ce4624b3ed1b99c122ad38be2eeed8af",
+      "prompt": "Vertical portrait 2:3. A calm, perfectly centered, beautiful, compassionate Guanyin seated facing straight forward in lotus position on a single tier of many large lotus petals above a short low carved pedestal with four curved feet. Both hands in prayer at chest. Delicate thin circular halo behind head. Draped white head covering over high ornate topknot with jewel, graceful flowing white robes in long folds. Pure white background. Immaculately precise traditional Chinese Buddhist sutra wood engraving in fine thin flowing black outlines, only hair and a few small details solid black. No context, no floral decoration beyond the throne, no shading, no filled background. Keep the entire head halo and pedestal visible.",
+      "prefix": "monochrome"
+    },
+    "65": {
+      "width": 1560,
+      "height": 1008,
+      "webp": "4f692b8e90ae8d2e63f214a78f9e08d6a8d7411a7acca08585ae8294c3f2d1b8",
+      "master": "f68e8cdc909637385c679ceaf7712e016ae1f3e58f75d59a193a4e1d6fad16f8",
+      "prompt": "Landscape 1.55:1. Solar term of insects awakening, a simple pond at the start of spring. Exactly three spotted frogs, bold irregular black brush and fine line drawing in an antique Chinese ink woodcut style, no gray ink. At upper right a crouching black frog on a grassy bank faces to left under a spray of pointed bamboo leaves. Below him, another spotted pond frog on a pale flat rock facing left. A third smaller black frog diving headfirst down into the water from the left with its back legs in the air. Clumps of straight pointed black grasses and rushes on a riverbank at lower left. A few delicate concentric elliptical ripples in the white water bottom right. White negative space in top left. Elegant forms, economical carved lines.",
+      "prefix": "monochrome"
+    },
+    "67": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "a9bd0aa9243dc7289c65bf8864d72581b8405357389e593f03ca1c00433e6e7d",
+      "master": "a17d9c672afd9074d4f3e42c8024c572eb5df93bd85725408421ff63b766c2f5",
+      "prompt": "Landscape 1.5 to 1. A 1950s International Women's Day wood engraving. A subtle large white globe delineated with thin curving black longitude and latitude lines and simple bare map coastlines of Eurasia, behind a row of three busts of young adult women of different ethnicities in simple dignified clothes facing toward the left horizon. In lower right quadrant cluster the three profiles closely: woman with dark skin, woman with short curly hair, Chinese woman with side-parted long black hair tied at back in foreground to right. Across the lower edge a row of white chrysanthemums and dark leaves. Solid black hair, smooth bright faces. Vintage 1950s Chinese poster, beautiful confident energetic profiles. Top half almost entirely empty apart from thin sparse map linework. White background, no names on globe, no frame.",
+      "prefix": "monochrome"
+    },
+    "71": {
+      "width": 1586,
+      "height": 992,
+      "webp": "4270a45b8b90673efe0fa656f486f9062b04fc0e10452ae94e672b82810688a5",
+      "master": "06389a74ad91ff75b9ae39bc0c720bc7ac4ae6cfa523ce6cc7264456d0b6c701",
+      "prompt": "Landscape 1.6 to 1. Arbor Day, rich traditional black ink engraving and delicate ink washes in a mid-century Chinese educational almanac. At center RIGHT a young Chinese schoolboy with short black hair and white collar and scarf, long sleeves and trousers kneels on the grass to plant a sapling. He is gently pressing the soil down with his hands, smiling looking down, sleeves rolled up. A single thin upright sapling in the center of the picture. In the middle distance, another child seen from behind and a third small child to the left tend to more trees on a low rolling hill. Three tiny swallows flying across a white sky. A spray of leafy branches emerges from the upper right. Keep the main boy's head and shoulders in the middle third to the right of center. White vignette at edges.",
+      "prefix": "monochrome"
+    },
+    "80": {
+      "width": 1447,
+      "height": 1087,
+      "webp": "8fb1000006553677a34bb456cb7648908a532d0140df0133800b32c2c4ccec92",
+      "master": "1e876443a1264f76e3d66d989c2878080ea9025ab311731668569acb8469f644",
+      "prompt": "Horizontal landscape 1.33:1. Very spare rural scene to celebrate the spring equinox, old Chinese woodcut with fine agile lines and bold black patches, black only, no toning. A single boy herder sitting sidesaddle on the back of a sturdy white water buffalo with crescent horns. On the LEFT, buffalo walking towards the viewer, head turned slightly right with a rope and bell, full legs and hooves visible, a tiny patch of grass. The little Chinese boy, his hair in two little topknots, wears a traditional shirt, bare feet and loose black trousers, holding a short bamboo flute and looking right with a smile. To the RIGHT of the buffalo, across a large expanse of white, seven tiny swallows in flight sweep across the lower half in a gust of wind. A slim delicate wavy curling cloud at top right above the flock. No background, no ground.",
+      "prefix": "monochrome"
+    },
+    "85": {
+      "width": 1190,
+      "height": 1322,
+      "webp": "e9e39bc9f6e63749332023e566f3cb2d10de320a9717754c6673ac4bb3c2acd5",
+      "master": "0342a8b53e5fc2bf4cc8365c19a9851d7c33378d0566589cf088df1446bc222d",
+      "prompt": "Portrait 0.9:1. Devotional Christian Good Friday image, elegant monochrome European devotional outline woodcut. Centered slim wooden cross with a reverent depiction of the Crucifixion of Jesus in a modest linen wrap, head gently inclined to the left, very dignified and entirely non-graphic. No blood, no injury detail. At its base a tight group of five praying mourners in long flowing biblical robes and head coverings stand or kneel in mourning, one woman bows in prayer at the foot of the cross. Fine graceful black outlines, white robes with few lines of shadow in the folds, white background. No lettering even on top of cross, no banners or signs. Keep whole scene and upright cross in frame.",
+      "prefix": "monochrome"
+    },
+    "88": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "6edbd4800c2e9269acd14d3d8a27e9efee639616e323a20a6d0d6ce331b4da0a",
+      "master": "a2246c795fadc0aab2a21cae50c7747f8c99fc4c8fa097b8d1e74f8e6cb82c09",
+      "prompt": "Landscape 1.53:1. Easter. A devotional European engraving of the resurrected Christ standing above clouds, long wavy hair and beard and a plain radiant round dark halo behind the head, in flowing white robes draped over both shoulders. His two arms raised in blessing. Dark stone arch of an opened tomb behind him, an elegantly carved short slender cross staff with a plain fluttering banner at his right. Two small winged angels in fluttering robes, one at mid-left, the other at upper right, clouds at lower edges of the picture. Beautiful vintage anatomical engraving, finely hatched flowing fabric, dark ink modeling in contrast with unprinted white. All figures fully clothed, no letters. White margins, compact triangular composition.",
+      "prefix": "monochrome"
+    },
+    "91": {
+      "width": 1551,
+      "height": 1014,
+      "webp": "2d81479b2d03377ea36cc3a8df8d64ee59b2ca95149bb85230e8512a0ff70350",
+      "master": "8b3df34210d350b9a178fa5d7e882f401bd334d89a04ed6d4da5ca16e1db6aa0",
+      "prompt": "Landscape 1.53 to 1. Vintage European picture-book engraving of an April Fools' Day scene, whimsical and amusing. Under a dark gnarled windblown tree growing from the far left corner, on white ground, a jester in a pointed cap with bells and motley Renaissance costume sits on a small stool at center juggling three small balls above his head. Two children in old-fashioned clothing at his right are having fun and playing a trick by tying the end of his long scarf to the stool, one of them kneeling and one crouching, with a laughing expression. Sprightly, affectionate illustration. Deep dark shaded tones and cross hatching, white faces, clear silhouettes. White vignette edges.",
+      "prefix": "monochrome"
+    },
+    "95": {
+      "width": 1586,
+      "height": 992,
+      "webp": "e3daa332e2a9d5ec1df83fe8021100405689fa63686ea2def5549f9805cece41",
+      "master": "5377b9d1e0fa953edaa9b2cd987951843107603ce89457f9c2758f9fa86fce17",
+      "prompt": "Landscape 1.6:1. A moody Qingming Festival excursion in the rain, exquisitely detailed antique Chinese ink and wash painting. Rain-misted lake with heavy weeping willows and slender branches at left, a distant low arched stone bridge and a pavilion across the misty lake, light hilly far shore. From the rear in foreground two figures travel away from viewer on a narrow stone embankment: small herdboy wearing a straw rain cape and conical bamboo hat on left, pointing with his long thin whip, a scholar in long dark robes riding a little donkey to his right holding a folded fan, both under slanting fine lines of rain. Dark silhouettes on right, beautiful atmospheric grays, deep ink mountains. Fades into white on edges. Keep top left sparse.",
+      "prefix": "monochrome"
+    },
+    "110": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "279426c289cc7cb86c58bb25bf33e5c1b8880cfcc0c85d6c6e74cebdc7dea80e",
+      "master": "1ef829fb1b22c893e29533fd407c7f591278609103c099ee273057c45c4d81a1",
+      "prompt": "Landscape 1.5:1. Grain Rain solar term. PURE BLACK strokes on white, no gray tones. A pair of white domestic geese in the rain. Two nice big white geese in center left in side view, both facing RIGHT: one lifting its head with beak open towards the rain with neck straight, the second stretching neck forward, standing on a few dots of gravel and puddles. Exquisitely articulated feathers in traditional quick black Chinese brush and wood engraving. Blades of reeds bending in the breeze on both sides behind them, especially the upper right. Brief diagonal dotted brush strokes indicating driving spring rain slanting down to left. White margins, no water horizon. Upper left remains clear.",
+      "prefix": "monochrome"
+    },
+    "121": {
+      "width": 1610,
+      "height": 977,
+      "webp": "b7aab95bf7bd6d086ff4d66e00a7bf9e10be5a2fea6571f783f5c9d7d3c6ffda",
+      "master": "3496d945ae78d806dfd3c6101b158edf84ec935811acc201cd9cfbe6d8623571",
+      "prompt": "Landscape, high resolution, 1.65:1. A May Day scene in a vintage Chinese 1950s worker-poster style. Black and white graphic woodcut. On the right a group of three heroic smiling Chinese workers in three-quarter portrait view looking to the left horizon. A young industrial worker in a white work shirt and cap stretches a single arm out towards the left pointing to the horizon. Behind him a male miner in overalls, holding a hammer over one shoulder. A farm woman in a headscarf holding a large bundle of rice stalks at lower right. In the middle distance a clear row of factory buildings, derricks and thin chimneys appearing above the horizon. At bottom left, the very small front of a steam locomotive heading towards viewer. Simplified strongly contrasting black silhouettes and expressive white highlights in the faces. Crisp high contrast woodcut contours. No gray. White background.",
+      "prefix": "monochrome"
+    },
+    "124": {
+      "width": 1610,
+      "height": 977,
+      "webp": "3d7e18897033ff9a80bd836fd7f29de606d63039cc8d2a0f0d3078ecd07366f3",
+      "master": "1ce6bfa58a637923303cd819fd2cb5b8f261e6a92c7bee393a8e15333bbacc1b",
+      "prompt": "Landscape 1.65:1, vintage midcentury Chinese Youth Day woodcut. Two youthful Chinese students, a handsome young man and woman in 1930s student uniforms, shown in close profile facing left filling the RIGHT half of composition. In foreground woman with black hair swept back and white collar over dark blouse. The young man behind her reaches his strong arm across the scene holding a flaming torch upright in the LEFT of scene. Huge radiant half-sun behind flame with dozens of fine curved engraved sunbeams filling the sky. Three small black doves flying in the upper right, sunflowers and leaves across the bottom. Historic black engraving with precise cross-hatching, ink washes and subtly feathered edges. No frame.",
+      "prefix": "monochrome"
+    },
+    "126": {
+      "width": 1561,
+      "height": 1008,
+      "webp": "fd00f3d5faac9201d08b99b1cd6933495d886c567b2e635840df89b6b88b1752",
+      "master": "fd7e209b7b179cee5e6133860ccd1b52d0e500fd3748f956f41d76ef0582cc0f",
+      "prompt": "Horizontal landscape 1.55:1. Summer begins, Chinese summer pond, spare old Chinese wood engraving. A little thicket of broad overlapping ruffled lotus leaves on tall curving slender stems, one tight bud high in center and one half-open lotus flower on right. Clustered fresh lily pads and reflections floating on white water below. A little Chinese pond turtle on a small rock just near the lower right. Ripples, dots, a few water grasses. Exquisite botanical outlines with fine sparse details, freehand black drawing with a few bold black shadows. NO gray shading. Aerial, tons of white ground, foliage extends slightly higher at right. No birds or other plants.",
+      "prefix": "monochrome"
+    },
+    "129": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "3308eea6b1d6468767290766e86f656abfad171d346c86c2a4e15be81fa5d7e9",
+      "master": "1bbd43ed9c60f00a28f26a045e926649afce1ce56b9d3c62b1b8d03163bc3d80",
+      "prompt": "Square format. Mother's Day, tender and joyful vintage sentimental Chinese calendar engraving. Side profile of a smiling young Chinese mother with swept-back wavy black shoulder-length hair and a high-necked floral blouse, seen from waist up at center right. She's looking up at her laughing toddler in a striped romper suit, holding him aloft with both hands in the center. His delighted face at the very top and one arm waving happily towards upper left. The figures are surrounded by lush bunches of intricately drawn carnations, lilies, peonies and green leaves in dark ink around the lower left and right. Precise lovely classic hand drawn faces, black hair, black and white, fine outlines, detailed crosshatched shadows with very sparing washes, no frame. Top left blank white sky.",
+      "prefix": "monochrome"
+    },
+    "132": {
+      "width": 1295,
+      "height": 1214,
+      "webp": "75a3199794076e04b7be858cf87175cb0efbf73789f2a81e7bcf5c01a227bd97",
+      "master": "58d9c3eddd50c53f2341d7070e63c1723d68aa243e464f5930c15d81c4ce6172",
+      "prompt": "Nearly square 1.1 to 1, Nurses' Day. Classic Chinese 1970s printed realistic engraving using softly graduated black washes and etching, dedicated and cheerful young nurses. Two adult Chinese hospital nurses in old-fashioned long crisp white nurse uniforms with stand collars and nurses' caps. The rear nurse on left smiles while raising her arm to gesture at something in the distance at upper left and her other arm rests behind the second nurse's back. The front right nurse holds a dark rectangular patient file to chest with two hands and smiles toward the right. Dark hair neatly tied back, natural faces. Seen from upper thighs up, gentle fading into pure white ground, no background, keep the bottom left area white, no emblems or letters.",
+      "prefix": "monochrome"
+    },
+    "133": {
+      "width": 1122,
+      "height": 1402,
+      "webp": "773ffcc269c972b9f6fd869046289d3023a1bb4859ae3d0e838c6efff8aaa9f3",
+      "master": "1554d40ffacf82bc3faf585c4496eeb82fa7cdf1df411e8484b6151427cecd7a",
+      "prompt": "Portrait orientation, ratio 4:5. Beautiful traditional Chinese Buddhist line art of the Buddha seated in full lotus pose on two rows of lotus petals, full body facing directly forward. A large ornate circular mandorla with Chinese scrollwork patterns inside the rim framing shoulders and head behind him, and a smaller halo immediately behind his head. Dark curled hair ushnisha, small spot on forehead, long earlobes, very peaceful face with downward-looking eyes, delicate white flowing monastic robes with decorated trim covering both shoulders. Two hands rest in lap holding an offering bowl. Reverent old Chinese fine black sutra woodblock drawing with sensitively drawn face and graceful folds, white robes, thin hatching. Plain white background. No writing or symbols, no surrounding decoration.",
+      "prefix": "monochrome"
+    },
+    "141": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "263e90f2923b92843305232511c46777a1e5ca37df3a4c26bddd0ce5fa0ce0b0",
+      "master": "46449b42705b5686472a3051f7572095ce4ff6615371f89a99a90a108bf1204a",
+      "prompt": "Landscape format 1.5:1. Small Fullness time of year in the Chinese countryside. Traditional spare ink woodcut, binary black strokes on brilliant white. A SINGLE dapper spotted kingfisher with a long pointed beak on the RIGHT, frozen in the moment of diving head first into the water at a diagonal facing lower LEFT, tail raised, wings folded with intricate patterns on feathers. Little physical splashes and delicate concentric ripples around the beak, a scattering of small floating oval duckweed leaves all across the white pond in the lower left. A few waving tufts of elegant sedge and reed grass in background, top center and left. No horizon. Keep top left sparse. No shading, hand-carved organic black shapes opposed to tiny carved details.",
+      "prefix": "monochrome"
+    },
+    "152": {
+      "width": 1635,
+      "height": 962,
+      "webp": "02a35765ae19af1de3dd631d06e14c27b74384ef578fa604bacf739955f0dc55",
+      "master": "09167709873f16d22465cfc79d7c506a4d3ced0dcefde80a6a2013110b359203",
+      "prompt": "Horizontal 1.7:1. June first Children's Day. Bright joyful traditional Chinese poster illustration in vintage mid-century pen-and-ink technique, Chinese wood engraving with soft gray shadows. Exactly five cheerful Chinese primary school children in a row skipping towards us over a grassy slope, two girls in dark school dresses with white collars and bows in hair, two boys in white shirts and shorts and another girl with an arm raised. The girls on left are holding hands, one holds a bunch of flowers aloft, a boy in middle wears a little white cap and has a schoolbag, a girl on the right waves a bouquet, other boy on right with raised arm. Neckerchiefs. Show entire figures. A very large round solid black sun disk behind them towards upper center left. A few small silhouettes of doves against white sky. Keep faces and hair clear of sun. White background.",
+      "prefix": "monochrome"
+    },
+    "157": {
+      "width": 1561,
+      "height": 1008,
+      "webp": "3b741886dc0e9b3fa3c14addf71b4e2a792d39de2f87a8d251b3eea90f91a645",
+      "master": "24d8c31e85cf95a88b42e40583b12d1d967a5b077bd6b3b1f73fabb6f4fe2bb2",
+      "prompt": "Landscape 1.55:1. Grain in Ear solar term, nostalgic southern Chinese pastoral scene rendered in painterly traditional black ink and delicate wash with dark silhouettes, very rich dark near ground, fading edges to pure white. Two Chinese rice farmers walking along a narrow winding pale earth dike in middle of rice paddies on a cloudy summer day, towards the viewer. At center-left a tall barefoot father in a very broad straw hat, carrying a long-handled hoe over his shoulder, dark shirt and rolled up trousers. Alongside him smaller farm boy carrying two baskets of seedlings. Crop of tall grasses, dark trees, very black foliage on the left, white clouds above, misty hills. Subjects occupy the middle and lower half, natural and simple. No buildings.",
+      "prefix": "monochrome"
+    },
+    "160": {
+      "width": 1635,
+      "height": 962,
+      "webp": "1ff52f06516db5f9fef720e9fd3a3394a5683d2c8d91bb903e41a80f3331d5bc",
+      "master": "4a412e0fa87e1480e7b7f7b8ffc46fd552ecc6383313a8b9a61f8c264927cbea",
+      "prompt": "Wide landscape 1.7:1. Historical Chinese wood engraving illustrating the Dragon Boat Festival and the poet Qu Yuan. Inside a Chinese scholar's pavilion with a large garden window, a knotted tree trunk with thin branches behind the men on left, a floor-length drape on right. Three ancient Chinese men, scholars in long white robes with black outlines, black beards and tall antique scholar hats, sit around a rectangular low table with cup and ewer. One young attendant at left holding a bamboo slip; the scholarly poet in center looking down as he unrolls a scroll, elderly scholar at right with a slender moustache and tall black hat cradling a cup. At lower right corner a single small carved serpentine dragon boat head ornament. Gentle varying line weight, subtle hatching in the pure white robes, fine engraved outlines. No text anywhere.",
+      "prefix": "monochrome"
+    },
+    "171": {
+      "width": 1402,
+      "height": 1122,
+      "webp": "7a6cac51159cbd0f7bc31f20fce550b7cda30b08412a376d83830b7fbcd21c3c",
+      "master": "1fb16659f0b4c5270a788f62fa153d45d007bbb99fb3a89068352372900a8e9d",
+      "prompt": "Landscape 1.25 to 1. Father's Day, tender classic Chinese retro calendar print, fine photogravure in soft black ink washes. Seen from BEHIND, a Chinese father with short dark hair in a light summer shirt and his little daughter with two short pigtails tied at the sides, in a white fluttering dress, walking together into a shaded park. Father in center, daughter on left holding father's hand, her little arm outstretched left holding up a paper pinwheel. Dappled summer tree shadows, out of focus dark woodland behind their white shirts. Gentle natural movement. Figures in foreground visible from behind to below the waist. Soft edges vignette into white all around. No frame.",
+      "prefix": "monochrome"
+    },
+    "172": {
+      "width": 1510,
+      "height": 1041,
+      "webp": "af276c9e89cf336406c9b8890ada64da10166ff4be88841c09ffe4a34bc5ee61",
+      "master": "7766adef62b0ef1b9cc29d85a56908c5b12e2e399aab1c3ea36ab294177b4a61",
+      "prompt": "Landscape composition 1.45:1. A highly economical, minimal Chinese black ink woodcut for summer solstice. A tiny round sun outlined in black in the white sky near upper right third, with short thin radial strokes around it. In the middle height a low single meandering outline of a distant mountain range that rises towards right. A solid BLACK curving shore across the lower quarter of the picture, punctuated by three tiny upright tree silhouettes clustered on right. A tiny white river winding in low uninterrupted curves coming from left through black land. A flock of nine very tiny black birds in a rising chevron flight formation from near the left horizon towards center. Predominantly WHITE negative space; entire upper left empty. Black ink only, no gray. No fill or hatching in the mountains.",
+      "prefix": "monochrome"
+    },
+    "182": {
+      "width": 1729,
+      "height": 910,
+      "webp": "7da196fdb7e7b28b7088d8f759469c47577d98940ef519c80d461f8b3cb214a1",
+      "master": "80fad449172fd295cdec36c2ffd49eee2d6666cab51677678254e733f5c91904",
+      "prompt": "Wide horizontal composition ratio 1.9:1. Hong Kong harbor skyline from Victoria Harbour in a detailed black etched ink engraving. Dense waterfront buildings at base, hazy mountains behind, a very tall rounded Two International Finance Centre tower in the center, Bank of China tower, recognizable Hong Kong skyline silhouette. Sky in moody shaded gray washes lightening to white on the right. Vignette edges dissolve into white. Upper left portion of sky is clear and dark to allow typesetter to add a flower emblem separately. Keep upper RIGHT sky clear also. No boats, no flags, no words.",
+      "prefix": "monochrome"
+    },
+    "188": {
+      "width": 1173,
+      "height": 1341,
+      "webp": "715a67ae8baa19790ae1f5e75c3a6033871597efd31d045b4e16da6832920608",
+      "master": "9a6d1a7a39b7a8e6c70be86859bee57a5e39c3f367b51b432bff073b69d6e463",
+      "prompt": "Near square portrait ratio 7:8. Minor heat solar term. Exquisite decorative ancient Chinese ink woodcut. Small central figure of a young adult Chinese maiden seen in profile facing right, hair done up in a bun with a flower pin, in full flowing Hanfu robes with long narrow scarf, holding up a delicate lotus blossom to her face, half-surrounded by a profusion of lotus leaves and blossoms. The pond of large, broad, white and very dark black lotus leaves and curved stems surrounds her on three sides all the way up the right-hand margin of this very dense near-square graphic, water ripples visible in the openings. Fine radiating white veins carved into the dark leaves. White sky in upper left; figure's face clear in upper center. Precise classic Chinese fine-line engraving with strong bold black and white fills, no gray.",
+      "prefix": "monochrome"
+    },
+    "204": {
+      "width": 1561,
+      "height": 1007,
+      "webp": "fd37979ea813a678b4281cbf82780b800842b872057d508f306cd5c06096bd6b",
+      "master": "7218ecb1d9b9da59ca9b3f6154fda42aea8665fb72d64bae2d78335df49266e5",
+      "prompt": "Landscape 1.55:1. Great Heat season. Two enormous white water buffalo almost submerged, wallowing in the cool still water of a Chinese pond. Their great upward curving horns and faces poke out of the water, heads turned to left and toward each other, one in foreground toward left, its back emerging in a white irregular hump, one slightly smaller in the distance right. Gracious concentric organic ripples around them. Thin hanging sprays of black willow leaves stretch from the top right down framing that side, long and almost touching the water. Economical old-fashioned Chinese ink line art, spare carved outlines in black with white interiors, a few bold dark shadows. Open negative white space at top left. No gray shading, no horizon or ground.",
+      "prefix": "monochrome"
+    },
+    "213": {
+      "width": 1576,
+      "height": 998,
+      "webp": "906433d5c07051a3ccf52a7b475814d7fd58e1e0799a38f731e53e31e8a1930b",
+      "master": "1e43980519850220d4e8389e6d6c072469f2b58bffe0ecdf0509e2f2e7bcb4e1",
+      "prompt": "Landscape 1.58:1. A vintage midcentury Chinese printed commemorative engraving of the August 1 Nanchang Uprising Memorial Tower in Bayi square. Tall rectilinear granite memorial obelisk with a square base rising in steps, a narrow blank recessed light panel on the front. A long rifle standing vertical at its very top with a large military flag fluttering to right. Place this heroic monumental tower on the RIGHT side. In a shaded clouded sky on the left a flock of festive balloons carrying little flower clusters and ribbon tails streams upward diagonally from lower left to upper right. Clusters of leaves, blazing daybreak and fireworks. Printmaker's bold black forms and fine lines, grey wash and hatching, a vignette that dissolves at the edges of the picture to white. No inscription anywhere on monument or on the flag.",
+      "prefix": "monochrome"
+    },
+    "220": {
+      "width": 1484,
+      "height": 1060,
+      "webp": "08ba666209c8df7cd559e46e44a5b93d8b0b4594619c31c91092dfeab9f9b51d",
+      "master": "5483e753aff9a1034439d1ea221e00034397ccdf7050cbb0d9c3efd859a25b40",
+      "prompt": "Landscape 1.4:1. Qixi, the meeting of the cowherd and the heavenly weaver girl on the magpie bridge. Beautiful flowing classical Chinese black ink landscape engraving of this romantic legend. The dark figure of a humble young Chinese cowherd on the lower left, wearing plain traditional work clothes and carrying a yoke with two little baskets containing his two very young children over his shoulder. He reaches out toward a graceful young adult celestial Chinese fairy descending in clouds from the upper right to meet him. She wears an exquisitely flowing Chinese hanfu dress with fluttering silk ribbons, a high bun with pins. Delicate soft clouds and whirlwinds below. A small arc of black magpies across the bottom edge. White background. Expressive clear silhouettes, detailed, lyrical fine-line drawing with a little soft wash; clear faces.",
+      "prefix": "monochrome"
+    },
+    "231": {
+      "width": 1774,
+      "height": 887,
+      "webp": "bad5323f1e7c8e8292309702dcea4564a7a65f5e5aa04c0820d56f884ea6aa47",
+      "master": "c71a6d63d32b9db6074b935ca41b42f4333f4aaafe0987429faf21e57f331759",
+      "prompt": "Very wide horizontal 2:1. Chinese Doctors' Day poster in realistic vintage Chinese engraved calendar style. Four young to middle-aged Chinese doctors, a small team standing smiling confidently toward the viewer, waist up. On the left a woman in white doctor's coat with a stethoscope over her shoulders, a man in glasses and collared shirt with tie and white coat, a woman doctor in dark scrubs, and a man in a white coat. Keep all four heads in the central middle of the frame below the top 20%. A softly shaded sky behind, a few little doves flying high on the right. A faint line of trees. Modulated dark ink wash background behind light figures. Soft white vignette along all edges. No letters on uniforms or background.",
+      "prefix": "monochrome"
+    },
+    "235": {
+      "width": 1511,
+      "height": 1041,
+      "webp": "cf21ca526de41499ea7554deaccb340ecb815525821132df0760e914aed55a2f",
+      "master": "deda3203bb902d178b1962fabd3364255650e941a36cd8b8d94404006e4debf9",
+      "prompt": "Wide landscape 1.45:1. Old Chinese brush wood engraving composed in black and pure white without gray shading, freehand carve, celebrating the end of summer. At the right a steep pale rugged outcrop with a jagged overhanging tip, stylized rough textures in black below; two tiny cute sparrows with black caps and white cheeks sit close together on the very crest turned slightly toward each other, their feathers puffed up. From the left, an airy curving thin tree branch reaches toward the birds with several clusters of pointed maple leaves outlined in black. A few leaves drifting. White ground, very spare airy empty center area, white upper left, no landscape in distance.",
+      "prefix": "monochrome"
+    },
+    "251": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "e005a8d8d2bdebde56d7b9360fdd7504b192a794ce8f9806e879fb0d95e35364",
+      "master": "d2fbc340007f0d9b5d45e4c9b26f88de6c94c763c18af61c31a3b65da135bd9e",
+      "prompt": "Landscape 1.5:1. White Dew season. One single large pale bamboo branch crosses diagonally from BOTTOM LEFT towards UPPER RIGHT, three distinct tubular sections with knobby joints, short twigs and THREE dense sprays of long arching narrow black bamboo leaves on both sides, several circular white dew droplets edged in black on nodes and leaves. In the upper right, a thin outline of a white moon partly obscured by leaves. No other objects, no landscape, no ground. Antique woodblock with spare white negative space and bold black flowing Chinese brush strokes and elegant line outlines; pure black and white with NO shading. Keep top left empty.",
+      "prefix": "monochrome"
+    },
+    "253": {
+      "width": 1596,
+      "height": 985,
+      "webp": "de5fdc3cb2ca832b7ece3b0eb67500034ec40919ac443e055d85bf1b30bd1dec",
+      "master": "3c926cec252042cf4145fe834bdeceb55923165d16393f47962330e555b0c82f",
+      "prompt": "Landscape 1.62:1. Teacher's Day. Vintage 1980s Chinese schoolbook illustration in precise pen engraving and soft ink washes. A kindly smiling young Chinese woman teacher with short dark hair, wearing round glasses and a blazer over light blouse, standing behind her teacher's desk at center right. A big bouquet of delicate flowers cradled in one arm. Two Chinese primary school students with short black hair and neckerchiefs, a boy and a girl with pigtails in the left foreground, seated with their backs towards us, each raising one hand. A blackboard behind teacher mostly dark in the upper left area, empty, no drawings. Old-fashioned happy scene, graduated ink tones, vignette white edges. Absolutely no writing anywhere, even on blackboard.",
+      "prefix": "monochrome"
+    },
+    "258": {
+      "width": 1086,
+      "height": 1448,
+      "webp": "c9d7d8aff2f2206611d89e26486c1db8dee486ee58159cc3a9f5d3a5c674ed4f",
+      "master": "26334cf5f30e69b97c6447300f17d4f2bd242473388f3704a046abd4d6a5bd18",
+      "prompt": "Tall portrait 3:4. Mid-Autumn Festival. Chang'e the beautiful Chinese Moon Goddess, slender adult East Asian woman in classical Chinese style floating up to the moon. Her head in upper center, high elaborate dark bun with long hair ornaments, delicate beautiful pale profile looking left. Both arms reach out to upper left holding osmanthus leaves; long ethereal patterned fluttering robes, ribbons and flowing scarves drift towards lower right as she ascends on a tight cluster of stylized old Chinese auspicious clouds at her feet. Intricate precise black outlines, fine hairlines, very little solid black except hair and dark patterned folds of robe, white inside, pure graphic white background. Leave the lower left margin empty, no moon, no sky or landscape, no birds.",
+      "prefix": "monochrome"
+    },
+    "266": {
+      "width": 1448,
+      "height": 1086,
+      "webp": "ad562525d4b31730fb879a6fe7c3a52213cdfb26ef8178fa1f0435b4c8aff133",
+      "master": "a57a93e72e5053e573b1eea21824619739d8b2e2a7fb918eda6ca5506d037273",
+      "prompt": "Horizontal 4:3. Autumn harvest in China. A warm optimistic nostalgic midcentury Chinese farm harvest poster recreated as a detailed black and white engraving with ink wash shadows. To the RIGHT foreground a smiling young Chinese farm woman with bobbed black hair in a collared work shirt cradling a great bundle of ripe grain ears. Next to her a young Chinese man in farmer's shirt and towel around neck lifts one hand to shade his eyes and looks into the distance towards left. In the distance to the left small farmers bend down to cut rice in a golden paddy, silhouettes of trees and low hills, two birds crossing the white cloudy sky. Keep upper left almost empty. Dynamic natural faces, realistic anatomy, finely engraved leaves and grain. Soft edges into white all around. No frame.",
+      "prefix": "monochrome"
+    },
+    "274": {
+      "width": 1682,
+      "height": 935,
+      "webp": "bc7d4dedcab9731947eb2f3aa1485a080fe34d02b2e7d733f523804ef8462a53",
+      "master": "ca1df57c03b4a14b98a81f88f8f2f7ab452c04d7816c4b99c313871fe9282d1b",
+      "prompt": "Wide horizontal 1.8:1 high resolution. National Day in China. Old detailed Chinese commemorative calendar engraving of the Tiananmen gatehouse in Beijing, frontal view with its double sweeping tiled eaves and five arched openings, a tiny indistinct portrait medallion at center. In the front at left a tall white carved Huabiao column with a lion and ornamental wing at the top and a spiral relief dragon, positioned about a quarter across from the left. Stylized fireworks made of fine dotted black lines and a few fine radiating arcs fill the white sky above the roof in the background. Large clusters of peonies and decorative dark leaves growing from both lower corners. Chinese celebration poster art, deep black forms, modeled highlights. Keep the upper part mostly white. No letters or words whatsoever, no writing on the building, no banners or flags.",
+      "prefix": "monochrome"
+    },
+    "281": {
+      "width": 1457,
+      "height": 1079,
+      "webp": "9129036dd53202bf53d971895ecd16359e5e1dcdee2103f4fd811f35aeaca8d0",
+      "master": "fd33af7bb4feec986ac20b6e9c07e46ba1b815f1b08e21b5629a1dda6c7baec1",
+      "prompt": "Wide horizontal 1.35:1. Double Ninth Festival scene, a traditional Chinese landscape ink wash engraving. In the lower center two elderly Chinese hikers in ancient long robes, with staffs and broad brimmed woven hats, climbing stone steps up a rocky mountain hillside. On a tall ledge foreground at right two elegant white cranes looking at them. Boulders, a twisted pine leaning out over the steps to the left, misty layers of mountain ridges fading up toward the sky. Rich textured ink tones, tiny fine line characters, atmospheric soft grays, entire top and outer edges fade to pure white. No sun or border.",
+      "prefix": "monochrome"
+    },
+    "296": {
+      "width": 1610,
+      "height": 977,
+      "webp": "b4b47fb602131470d79d8e268f92e28596a3bdee0758fd2b6f8404814ba854e9",
+      "master": "c55a6eed506b7e31bde196924a5ab3482544da0a94640e7cc8c9f317395032fa",
+      "prompt": "Horizontal 1.65 to 1. Frost's Descent season in the style of a Chinese ink woodcut. Two plump small black capped Chinese sparrows huddle side by side at the UPPER RIGHT, facing left, perched on a thin dark diagonal twig. A powerful dark gnarled branch runs diagonally across from lower left to upper right, delicate sharp winter twigs jut off it with a few curled leaves below and sparse bare thorns. In middle distance a single low row of small black trees and thin outline of low mountains. White frost covering the tops of the underlying branches. The upper left is open white space. Delicate feather detail, black patches, no gray shading, very spare airy pure white ground.",
+      "prefix": "monochrome"
+    },
+    "298": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "fbb920af4f0bdcd90fc5b309d035ebf6f738065b8ced8e38c3d91429ddc4a156",
+      "master": "06effd7735687059ced6396d2508bf757b5d0d1c13025d888b25888505ecbf31",
+      "prompt": "Square format. Etched black and white fine engraving of the Taipei skyline featuring one towering unmistakable Taipei 101 building, pagoda-inspired tiered skyscraper with eight stacked sections and a needle spire. The tower from bottom up to the very top in the center on the RIGHT half of picture, a few low city blocks at bottom occupy the lower fifth; dark wooded hills in background; softly textured sky and a few bright patches of cloud in ink wash. Old Chinese calendar offset printing. Dark, precise architectural details on the central tower perfectly vertical. Edges vignette off into pure white on all sides, ample sky. No words or logos.",
+      "prefix": "monochrome"
+    },
+    "311": {
+      "width": 1545,
+      "height": 1018,
+      "webp": "0fca326ef6e8ec5e8175122eef6518112886e43ba8a02194a444991dffaad7ab",
+      "master": "c9b212e1000fb4a602b6a6abc749b2f959018721e9cdf281f2701e21c0092d8d",
+      "prompt": "Landscape 1.52 to 1. Beginning of Winter. Three striking black and white magpies with long black tail feathers, little bright white wing flashes, standing on pale snowy ground. A pair grouped in lower LEFT facing different directions pecking at tiny seeds, a single bird on right standing side-on facing them, with tail up in air to right. Above them a long bare jagged tree branch with scattered fine broken twigs arching above the three birds, capped with first snow. Vintage Chinese almanac woodcut, economical natural rough black strokes, white negative space, simple and spare. No sky, landscape or ground line. Top left mostly empty.",
+      "prefix": "monochrome"
+    },
+    "326": {
+      "width": 1610,
+      "height": 977,
+      "webp": "36c72cc6cedd2054b68d545721ed262c4208ff5458f8983f1238e1711943feb8",
+      "master": "3db9ca424e3a4bf003e1228125832e771e32055c7ec779730893121b923b7176",
+      "prompt": "Wide composition 1.65:1. Light Snow season. Very sparse striking abstract Chinese wood engraving of a WHITE snow-covered hillside rising towards upper right. A single small stunted black tree with dense spiky branches and needles on the LEFT, a dark strip of earth climbing the hill in a single jagged brushstroke towards the upper right, interrupted by three miniature bare trees in silhouette on the distant crest. Two or three little broken sharp black grass tips jutting through the snow in the LOWER RIGHT. Scattered dots of falling snow in ink near the trees. Everything else entirely white. Top center empty. Minimal marks, very evocative ink gesture. Solid black ink only, no faint shading.",
+      "prefix": "monochrome"
+    },
+    "341": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "8c3c14f66924eaf3af383277e2d8605cc89c743a4f66472eac6fefbec4af7468",
+      "master": "43d1835d76859f7c890c5af59bc34d3de8cc7e069b7b203c46dbedee6e4e2356",
+      "prompt": "Wide landscape 1.5:1, Great Snow in China. A mass of black jagged craggy old pine branches and sprays of pine needles lavishly covered with large white shapes of puffy snow, stretching across and filling the whole right half, one bare dark broken bough extending towards the left. Perched on it at the left side in profile is a single tiny solid black squirrel with a great curved fluffy tail facing toward the right. White negative space. Exquisite old Chinese ink woodblock cut, decisive irregular rough black strokes framing the snow and fine radiating needles with no toning. No landscape, no sky. Keep upper left white.",
+      "prefix": "monochrome"
+    },
+    "354": {
+      "width": 1646,
+      "height": 956,
+      "webp": "02f4bef4ef204dd8cdb86f4a0642aad8260f663bf64a25d075a9206cdc488784",
+      "master": "eaacb2c9e123dbea04b5d73bff08131f4884ea42f531f4ec1da76d7fb8fe68f1",
+      "prompt": "Landscape 1.72:1. Macau Return Anniversary festive calendar engraving. At center in background a large historic Macau regional flag hanging down from horizontal pole. The ground of the flag is solid dark black ink, with a white stylized LOTUS FLOWER of three petals above the white gently curved bands depicting a bridge and sea, a semicircle of exactly FIVE small white five-pointed stars above flower, center star biggest. On the left and right of the flag two laughing little fully dressed Chinese children in embroidered traditional long jackets with loose trousers and cloth shoes, tied tufts of hair, dancing with arms outstretched, one holding a folded fan aloft, one holding a giant flower and swirling ribbon. Chrysanthemums, peonies, small festive firework designs and intricate dense foliage along the bottom. Engraved illustrative realism, dark areas with fine details. White ground and edges. Absolutely no text.",
+      "prefix": "monochrome"
+    },
+    "356": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "340ac11cd3549045503f70dc94e9bb017b6145efb683c3af38951cefa9dcd5e6",
+      "master": "6bd4c986ff8c644bf9379c97cbaa1ddfb33e2e4fb9b0981d721f8a36bdea0b22",
+      "prompt": "Landscape 1.5:1. Winter Solstice Chinese graphic woodcut. A tight cluster of majestic steep angular mountain peaks in the snow. Towering craggy white cliffs on the LEFT with wildly jagged solid black shadows in their deep vertical crevices. A tiny windswept pine on top of a peak left of center. Delicate thin outlines of mountain ridges in distance toward right and a single small perfectly circular SOLID BLACK disc sun in the white sky near top right. Lumps of jagged solid black rock topped with snow at base of picture. High contrast pure black and white, no washes, no gray. Spare confident effortless Chinese brush strokes. Upper left white.",
+      "prefix": "monochrome"
+    },
+    "359": {
+      "width": 1586,
+      "height": 992,
+      "webp": "b772f20e0a24d0cee7699dcf4216cede5e6d272aea6da1f65f36f5b36e9b293a",
+      "master": "22b88cd0e2a0ae5ff685f6b8ebecaff8051fecc2d99a1c3b84d3c623c07f6a66",
+      "prompt": "Landscape format 1.6:1. Merry Christmas, vintage detailed Chinese holiday print in black ink engraving with smooth atmospheric ink washes. A traditional jolly elderly Father Christmas with a long curly white beard and moustache, spectacles, black stocking cap with white fur trim, classic fur-trimmed dark suit, belt and boots stands in center, smiling, waving one mitten, carrying a bulging sack of toys over his shoulder. Keep entire body down to boots visible. In background far away little snow-covered half-timbered alpine village houses and wooden chalets, dark pine trees in falling snow and wintry clouds. Soft edges vignette fade into white. No other figures. No type.",
+      "prefix": "monochrome"
+    },
+    "cranes": {
+      "width": 1683,
+      "height": 935,
+      "webp": "dea58b7eb705a644b108a2c730ec0471f90708bd773c06fff139d8963cae6e34",
+      "master": "c9f940d6d02244cd5bf7c98352dfd62caa8470e5749c331a5050e7a93a70d65d",
+      "prompt": "Wide landscape 1.8:1. Two graceful white Chinese cranes with long thin dark legs and delicate dark feather accents standing together in shallow water beneath the overhanging bough of a lush weeping willow. Both in left profile, one extends its neck up and one has bent its neck backward to preen. The long hanging sprays of delicate willow leaves extend across the TOP and hang diagonally down over the rightmost third creating a dark frame. Fine stylized tiny marks indicating water ripples below. White background throughout. Archaic Chinese ink woodcut style with irregular thick strokes for the graceful curves and exquisite individual feather detail, pure black on white no shading.",
+      "prefix": "monochrome"
+    },
+    "prayer": {
+      "width": 1024,
+      "height": 1536,
+      "webp": "9f24837b50114f62782706a9ff1894a026d0251c684974bdbd72b3cb4cb2e734",
+      "master": "34b00e240dd0fa33a0a68819178b49c625496eaa42b86bdab125b9a25e4fb515",
+      "prompt": "Portrait orientation, extra tall 2:3. A typical exquisite traditional Chinese wood engraving outline drawing (baimiao) of a single elegant slender noble lady of the Tang dynasty making a prayer, whole body seen in strict side profile, her face towards LEFT, both hands joined holding three slender upright sticks of incense together at chest height pointing slightly towards upper left. Fine dark upswept hair bun with a few flowers, one hairpin and a long silk ribbon falling down the back, pale face looking towards the incense, long ornate dark brocade vest, beautiful flowing white long draped sleeves, silk skirt reaching her slippers, fluttering silk scarves floating to the right behind her. Dainty confident lines, pure black outline on white, no gray tones anywhere. No altar, no decorations, no ground. Entire person visible, including feet and incense.",
+      "prefix": "monochrome"
+    },
+    "pasture": {
+      "width": 1254,
+      "height": 1254,
+      "webp": "0498ed286aa470b37fe43f99048047200dbc19b1b9ccc550b9bd757ba10a6efe",
+      "master": "c05bee399816265e8309cebb356a47efca89cbf42f7d0cb040cd31177181b34a",
+      "prompt": " Use case: illustration-story. New original high-resolution Chinese agricultural almanac woodblock print. SQUARE format 2048x2048. TWO-COLOR traditional spot-color woodblock ink on pure white, ONLY bright vermilion RED #cc1a15 and rich malachite GREEN #006734. White paper everywhere else. No black, no gray, no yellow, no gradients, no shaded or colored backgrounds, no frame or lettering. South Chinese folk engraving of the annual Spring Ox (春牛图). The ox and a little herdsman are drawn EXCLUSIVELY in RED outlines and light red hatching: on the RIGHT foreground a large, strong bright white ox with lowered head facing down to left, pointed upcurved horns, a few red lines of fur, calmly walking left on four sturdy legs with tail turned up, the white body filled very sparingly with red hatching along its back; on the LEFT a little Chinese farm boy with two small topknots, loose traditional crossed-collar jacket and sash, rolled-up trousers, in profile walking toward viewer, holding the ox's red lead rope with his left hand. He holds up a thin curving switch made of a twig with the other hand. Very important put the ox on RIGHT and the much smaller boy on LEFT. Background and plants are entirely GREEN outlines: distant low hills, narrow curving rice-field ridges, little scattered tufts of grass at bottom, a few green blades in lower right; three hanging long green rice ears entering from the upper right corner. Very airy open white sky in upper third, reserve the upper LEFT corner as plain blank white, absolutely NO sun. Keep only two ink colors, ample white areas. Precise Chinese brushwork and hatching at high resolution. NO numbers, stamps, signs, letters or text.",
+      "prefix": null
+    },
+    "signs-a": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "d68c791e1970f2e6fed17ff9bf5f3f8a11e218cf20490ea12fa8300946ec839b",
+      "master": "30ee38ad0d7daa5501fce4f821665315502224b13c5aa65776277998d73c5933",
+      "prompt": "Make a HORIZONTAL 3:2 high-resolution sprite atlas image with precisely 3 equal columns and 2 equal rows, SIX separate illustrations, each centered in its own imaginary equal square. White space (at least a 9% margin inside each square) separating silhouettes so they never touch between cells, no visible lines or dividers or outlines of cells, pure white ground everywhere, same visual weight. Do not add any extra item. Every cell contains a DIFFERENT Western astrology sign illustrated as a small sweet white storybook animal. Style of Japanese 1980s greeting card illustrations, simple cute white animals with tiny dot eyes, drawn with delicate varied black line outlines, no fills, no grey, white bodies. In each cell place 1 or 2 little outlined five-point stars on or near each animal, a very small sparkling black dot or two, and an outlined shooting star with a curved double-line fading trail above them. Plenty of white space. No words, letters, astrological symbols or numbers, the typesetter will add all labels later! Top row in order from left to right: Capricorn, a mountain goat with two long gently curved ridged horns standing on a five-point star; Aquarius, a plump little raccoon with a striped tail, holding up a beautiful big jug with a splash of water; Pisces, two round beautiful little fish circling each other like yin and yang, one pointing down to left, one pointing up to right. Bottom row in order from left to right: Aries, a little cloud-shaped fluffy sheep with two swirled ram horns leaping to right; Taurus, a little bull facing left with pointed horns, tail lifted, black nose; Gemini, a pair of twin white kittens sitting side by side sharing a big star.",
+      "prefix": "monochrome"
+    },
+    "signs-b": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "061da8901473219b7ccf3c8f1afbb370030bf2c2724a637bcb4bf63bf3481031",
+      "master": "495c7d1000998ac1d43b1c358aa953fe1d708c200c5e22796b97ba34c06b2889",
+      "prompt": "Make a HORIZONTAL 3:2 high-resolution sprite atlas image with precisely 3 equal columns and 2 equal rows, SIX separate illustrations, each centered in its own imaginary equal square. White space (at least a 9% margin inside each square) separating silhouettes so they never touch between cells, no visible lines or dividers or outlines of cells, pure white ground everywhere, same visual weight. Do not add any extra item. Every cell contains a DIFFERENT Western astrology sign illustrated as a small sweet white storybook animal. Style of Japanese 1980s greeting card illustrations, simple cute white animals with tiny dot eyes, drawn with delicate varied black line outlines, no fills, no grey, white bodies. In each cell place 1 or 2 little outlined five-point stars on or near each animal, a very small sparkling black dot or two, and an outlined shooting star with a curved double-line fading trail above them. Plenty of white space. No words, letters, astrological symbols or numbers, the typesetter will add all labels later! Top row in order from left to right: Cancer, a sweet baby crab facing forward holding up a large five pointed star in one of its two big pincers; Leo, a sleepy little lion with a round scalloped mane and tiny crown leaping towards left; Virgo, a little bunny princess wearing a long flowing celestial dress with stars, a bow on the head, carrying a magic star wand. Bottom row left to right: Libra, a seated fox with a bushy tail balancing two symmetrical hanging scales above its head; Scorpio, a happy little cartoon scorpion with a round face, two raised pincers, curved segmented tail; Sagittarius, a little teddy bear cupid with a quiver shooting a bow and arrow to the left.",
+      "prefix": "monochrome"
+    },
+    "beasts-a": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "cbf27580fb64ba799aa242598b457f0e9680d6f55175b1b0ffe3e3f6ae9c7147",
+      "master": "24c4d28d5a526e4ae1c7b1fb2a8d8d7077d994a8794818c850692bd8b5ec2df2",
+      "prompt": "Make a HORIZONTAL 3:2 high-resolution sprite atlas image with precisely 3 equal columns and 2 equal rows, SIX separate illustrations, each centered in its own imaginary equal square. White space (at least a 9% margin inside each square) separating silhouettes so they never touch between cells, no visible lines or dividers or outlines of cells, pure white ground everywhere, same visual weight. Do not add any extra item. Each is a single iconic naturalistic full-bodied animal in profile facing RIGHT. Classic almanac economical old Chinese calligraphic woodcut style, high contrast, flowing slightly irregular thick black outlines with patches of black ink emphasizing fur, simplified details for postage-stamp reproduction. Clean, strong, recognizable on white. No bases, no cast shadows, no ink splashes, no plants or landscape. Top row, left to right: a long tailed rat sitting upright on hind legs, nose up, whiskers and tail curling to the left; a white ox with great upward curved horns looking a bit over its shoulder, rear 3/4 view; a striped tiger springing up with its front paws raised and long curved tail, dark bold black carved stripes. Bottom row, left to right: a crouched white rabbit with ears upright and a solid black eye; a traditional Chinese long sinuous dragon with two horns, scales, whiskers and four small clawed limbs coiled in the shape of an S, an intricate dark silhouette; a coiled snake rearing its spotted head with its tongue sticking out to right. Correct anatomy, all animals facing right.",
+      "prefix": "monochrome"
+    },
+    "beasts-b": {
+      "width": 1536,
+      "height": 1024,
+      "webp": "f5157ed3d698f1d46c51c307889b723da84c321e138d710836919923919a590e",
+      "master": "e6cd2246b2ef38f683a577c727d56c38a2ad1d5c173b11d3cc9e2ae293a6836e",
+      "prompt": "Make a HORIZONTAL 3:2 high-resolution sprite atlas image with precisely 3 equal columns and 2 equal rows, SIX separate illustrations, each centered in its own imaginary equal square. White space (at least a 9% margin inside each square) separating silhouettes so they never touch between cells, no visible lines or dividers or outlines of cells, pure white ground everywhere, same visual weight. Do not add any extra item. Each is a single iconic naturalistic full-bodied animal in profile facing RIGHT. Classic almanac economical old Chinese calligraphic woodcut style, high contrast, flowing slightly irregular thick black outlines with patches of black ink emphasizing fur, simplified details for postage-stamp reproduction. Clean, strong, recognizable on white. No bases, no cast shadows, no ink splashes, no plants or landscape. Top row in order from left to right: a white stallion standing proudly with black mane waving, its head bent over slightly; a standing mountain ram stepping forward with great curly black horns; a seated Chinese macaque monkey in profile resting its arms over its knees, long tail curling up behind. Bottom row in order from left to right: a proud rooster with a dark comb, wings and a long flowing black tail to the left; a standing traditional Chinese black-and-white dog breed with sharp upright ears, a curled up tail and white legs; a chubby white pig standing in profile with tiny curved tail and short legs and a big snout. All facing to the right, precise anatomy.",
+      "prefix": "monochrome"
+    },
+    "drying-grain": {
+      "width": 1484,
+      "height": 1060,
+      "webp": "7b3935f14e4e0c83efcc1a23c4aeb556404b0ee0d30d16869e63f702f6a4c3ad",
+      "master": "6976e25b281627c09ecd9054ea5d2e0cacfc358559f0fa758b78f202a94e00cc",
+      "prompt": "Landscape, ratio 1.4 to 1. Very spare Chinese woodcut of a countryside Autumn Equinox scene. A single rustic black wooden rail on thin posts crosses the lower half at a diagonal from left upwards to the right, DRAPED with little sheaves of harvested rice grain hanging to dry in the sun, tasseled bundles with long delicate brush-like wisps. A farmer's little wicker basket hanging from the higher end. A very small half-black disc of sun at upper left in a white sky. Three tiny silhouettes of birds in the sky. Single brushstroke of a wisp of cloud to right along upper edge. White areas predominate. Simple black ink only, no shading.",
+      "prefix": "monochrome"
+    },
+    "early-autumn": {
+      "width": 1561,
+      "height": 1008,
+      "webp": "2963ef6373e1620fd415abc7957b13c3dd7c736eaaa8e4478a5f72b4ef5e3605",
+      "master": "1c4557029227cabd8e49d6106a59fa01855c7ee30cbd35eae82163a86cbea66b",
+      "prompt": "Landscape, 1.55:1. Beginning of autumn, traditional Chinese freehand ink painting engraving. Two windswept sparse deciduous trees leaning right on a little mound, a trunk near left bends almost horizontally, a tall slender sinuous trunk reaches to upper right. Sparse clusters of little pointed leaves delicately stippled and many bare refined fine branchlets throughout, a scattering of leaves whirling off to right. Rich expressive brushy ink black trunks, very fine gray washes fading into white space, no landscape beyond, fine natural detail, no animals.",
+      "prefix": "monochrome"
+    }
+  }
+}

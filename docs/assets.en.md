@@ -1,35 +1,34 @@
-[中文](assets.md) | [English](assets.en.md)
+[中文](assets.md) · [English](assets.en.md) · [Documentation](README.en.md)
 
-# Asset sources
+# Artwork and type
 
-## Application icon
+## Print layer
 
-The icon was generated with the built-in image generation tool: midnight-blue metallic surfaces, raised coral-orange accents and upper-left lighting, with two binding tabs and six date cells. Source: `docs/media/app-icon-source.png`; 512 px release image: `docs/media/app-icon-playstore.png`; app artwork: `drawable-nodpi/ic_launcher_artwork.png`. The monochrome layer is a project-drawn vector. Adaptive masking follows [Android guidance](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive).
+The [WebP assets](../app/src/main/assets/almanac/illustrations) were drawn with the built-in image generation tool from individual scene descriptions. The reference scans informed the subject, composition, transcription and layout. Each new master retains its native dimensions in the quality-94 WebP conversion. At render time, luminance determines ink coverage. The spring ox keeps its two-color palette. Zooming renders a fresh page at a higher resolution.
 
-Original generation prompt:
+| File group | Use |
+| --- | --- |
+| 56 ordinal day numbers | Solar terms, commemorations, festivals and the three lunar New Year pages |
+| `early-autumn`, `drying-grain`, `cranes` | Independent solar-term vignettes for three days shared with festivals |
+| `beasts-a`, `beasts-b` | The twelve zodiac animals, reused in the margins and the clash diagram |
+| `signs-a`, `signs-b` | Six Western astrology motifs on each sheet |
+| `prayer`, `pasture` | The incense-bearing figure and the spring ox scene |
 
-Use case: logo-brand. Generate a new production Android launcher icon for CalendarMods, Square 1024x1024 full-bleed icon artwork. Match the exact deep midnight navy background, dark blue-gray beveled metallic/glass material, subtle rim highlights, soft dimensional shadows, and vibrant coral-orange raised accent of the reference. Subject: a large front-facing gently rounded square calendar page, with two short metallic binding tabs at the top, a raised coral-orange header occupying the top quarter, and a clean restrained 3-by-2 arrangement of rounded square date cells on the dark slate page; one date cell coral-orange to reinforce the focus. No numerals, no text, no letters, no clock hands, no extra symbols. Maintain a bold simple recognizable silhouette at launcher sizes. Center all identifying calendar shape inside the central 64% of the canvas width and height with plenty of continuous dark background beyond it so Android adaptive circle/squircle masking never clips the calendar. Lighting from upper left, polished premium restrained 3D rendering, crisp geometry and carefully balanced proportions. No rounded outer app tile or border: dark background goes to all four square edges. Do not add busy decoration or photorealistic environment. Deliver only the icon.
+The [illustration register](illustrations.json) is keyed by filename stem. Concatenate `prefixes[prefix]` and `prompt` for the full prompt. If the prefix is null, use the prompt alone. The `master` and `webp` fields are SHA-256 hashes of the original generation and the shipped file. Width and height are actual pixels. Unit tests verify inventory and file hashes. A device test decodes the image headers.
 
-## Original illustration and photograph
+Android drawing paths and live type produce the [numerals](../app/src/main/java/com/calendarmods/DateFigures.kt), [lunar and weekday lettering](../app/src/main/java/com/calendarmods/BlockType.kt), [ornaments and sign symbols](../app/src/main/java/com/calendarmods/Ornaments.kt) and [lanterns, fireworks and scene layout](../app/src/main/java/com/calendarmods/Illustrations.kt). The couplets and inscriptions on the New Year props are typeset separately.
 
-The following generated assets replace physical-calendar reference photographs. Other paper, bindings, strings, cat line art and typography are native drawing.
+## Fonts
 
-### winter_bear.png
+The book uses renamed Almanac subsets of OFL fonts from Google Fonts.
 
-Path: `app/src/main/res/drawable-nodpi/winter_bear.png`. Original prompt:
+| Files | Source | Use |
+| --- | --- | --- |
+| Sans.ttf, Heavy.ttf | [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 520 and 890 | Tables, Latin letters and headings |
+| Serif.ttf | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 810 | Masthead, small print and the hundred-year chart |
+| Brush.ttf | [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) | Festivals and calligraphy |
+| Ink.ttf | [Zhi Mang Xing](https://github.com/google/fonts/tree/main/ofl/zhimangxing) | Solar terms and the feng shui heading |
 
-Use case: illustration-story. Asset type: image-only header illustration for an Android calendar app. Create a charming tactile miniature winter scene, a friendly caramel teddy bear wearing a small red Santa hat sitting in an ivory ceramic hot chocolate cup, tiny gingerbread house at right, snowy pine branches and simple red ornaments. Soft handmade felt and clay textures, powder blue backdrop, cream and warm brown, nostalgic cozy desktop calendar print. Landscape 3:2 composition, bear centered and fully visible. Full bleed illustration only; absolutely no text, no numbers, no calendar, no spiral, no border, no watermark. Save the generated image asset for use in the app.
+Material 3 provides the application theme, typography and controls. Google Material Symbols Rounded 24 dp Android vectors have their XML tint removed so Compose Icon can supply component colors. The adaptive launcher icon has custom vector artwork and a monochrome layer.
 
-### sunset_memory.png
-
-Path: `app/src/main/res/drawable-nodpi/sunset_memory.png`. Original prompt:
-
-Use case: photorealistic-natural. Asset type: full bleed photograph used in a photo desk calendar app. Candid close portrait of two adult friends, a man in a dark knit beanie and a woman with brown shoulder-length hair, smiling naturally together on a seaside walk at sunset. Golden rim light, muted warm analog film palette, tactile grain, ocean and rocky coastline softly out of focus. Spontaneous memory, relaxed expressions, realistic faces and hands. Square 1:1 framing, subjects composed centrally for crop to 4:3 and portrait, faces in upper central half. Photograph only, no calendar, no typography, no frame, no watermark, no brands.
-
-## Style/store icons and daily words
-
-The requested [Material Symbols Outlined style icon](https://fonts.gstatic.com/render/v1/Material+Symbols+Outlined/24dp/style.kt?var=opsz,wght,FILL,GRAD,ROND@24,400,0,0,50) is Google Apache-2.0 artwork. Compose source is `StyleIcon.kt`, with package/property names adjusted; compat converts retained icons to framework drawing resources. License: `assets/licenses/material-symbols-Apache-2.0.txt`.
-
-There are 366 original sayings, at most 14 characters including punctuation, and 366 two-character phrases. They are unsigned everyday editorial copy, distinct from calculated almanac entries. Continuous Gregorian-day indexing does not reset on January 1.
-
-Compose store Add/Back/Favorite/Delete/Drag icons use Material Symbols Outlined, 24 dp, weight 400, FILL 0, Apache-2.0. Files: `AddIcon.kt`, `BackIcon.kt`, `FavoriteIcon.kt`, `DeleteIcon.kt`, `DragIcon.kt`. Source URL pattern is `https://fonts.gstatic.com/render/v1/Material+Symbols+Outlined/24dp/{name}.kt?var=opsz,wght,FILL,GRAD,ROND@24,400,0,0,50`, with names `add`, `arrow_back`, `favorite`, `delete`, `drag_indicator`. Package/visibility/property names were adjusted. `FavoriteFilledIcon.kt` retains the outer favorite contour and removes its hole. compat has no store UI; those Compose filenames document the source implementation.
+[Third-party notices](legal/third-party-notices.en.md)

@@ -1,14 +1,16 @@
-[中文](third-party-notices.md) | [English](third-party-notices.en.md)
+[中文](third-party-notices.md) · [English](third-party-notices.en.md)
 
-# 第三方声明与双语许可索引
+# 第三方声明
 
-原始英文许可和署名随代码／APK 保留不变；中文译文供阅读，不改变授权。项目本身使用 [MIT](mit.md)，根目录另有 [中文许可](../../LICENSE.zh-CN)。
+应用代码沿用项目 [MIT 许可](../../LICENSE)。[中文译文](../../LICENSE.zh-CN) 供阅读。原书中的编排、条目与名称归各自权利人所有。民俗文字转录、核对与插图重绘方式见[版本说明](../README.md)和[素材说明](../assets.md)。
 
-| 原文 | 中文参考 |
-| --- | --- |
-| [项目 LICENSE](../../LICENSE) | [MIT](mit.md) |
-| [tyme4j](../../app/src/main/assets/licenses/tyme4j-LICENSE.txt) | [MIT](mit.md)，版权所有 6tail |
+随包字体按 SIL Open Font License 1.1 分发。各文件为本版所需字符的子集，内部字体族名已更改。原始版权声明与许可全文随 APK 保留。
 
-tyme4j（cn.6tail:tyme4j）为离线农历／黄历引擎，计算农历、节气、节日与宜忌；[项目地址](https://github.com/6tail/tyme4j)。
+- [Noto Sans SC](../../app/src/main/assets/licenses/OFL-notosanssc.txt)，Adobe
+- [Noto Serif SC](../../app/src/main/assets/licenses/OFL-notoserifsc.txt)，Google Inc.
+- [Ma Shan Zheng](../../app/src/main/assets/licenses/OFL-mashanzheng.txt)，The Ma Shan Zheng Project Authors
+- [Zhi Mang Xing](../../app/src/main/assets/licenses/OFL-zhimangxing.txt)，The Zhi Mang Xing Project Authors
 
-Material Symbols 样式与商店图标来自 Google，按 [Apache-2.0 中文参考](apache-2.0.md) 许可；[随包原文](../../app/src/main/assets/licenses/material-symbols-Apache-2.0.txt) 保留。转换／包名／属性名改动见素材文档。
+[Google Material Symbols](https://github.com/google/material-design-icons) 采用 [Apache License 2.0](../../app/src/main/assets/licenses/Apache-2.0.txt)。项目调整了文件名和着色属性。[中文译文](apache-2.0.md) 供阅读。
+
+[Tyme-Enhanced](https://github.com/heyiWF/tyme4ts-enhanced) 用于离线核对。应用运行时直接读取本版数据。

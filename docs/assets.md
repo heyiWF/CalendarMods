@@ -1,43 +1,34 @@
-[中文](assets.md) | [English](assets.en.md)
+[中文](assets.md) · [English](assets.en.md) · [返回说明](README.md)
 
-# 素材来源
+# 字体与插图
 
-## 应用图标
+## 印刷层
 
-使用 Codex 内置 imagegen 工具生成，采用深蓝金属质感、珊瑚橙凸起色块和左上方光源，主体改为双装订环与六个日期格的日历。源图保存在 `docs/media/app-icon-source.png`，512px 发布图为 `docs/media/app-icon-playstore.png`，应用资源为 `drawable-nodpi/ic_launcher_artwork.png`。单色主题图标为项目手绘矢量。
+图稿以 [WebP](../app/src/main/assets/almanac/illustrations) 保存。内置图像生成工具按逐幅文字描述创作新稿，原始资料只用于辨认题材、构图、字段和位置。新图保留生成尺寸，以质量 94 转码，APK 中的日历素材只包含这些图稿、离线数据和字体。黑白稿在绘制时按明暗转为当页油墨覆盖率，春牛图保留红绿双色。放大时会重新绘制图文。
 
-生成提示词：
+| 资源 | 用途 |
+| --- | --- |
+| 以年内序号命名的 56 幅画 | 24 节气、纪念日、节日与正月初一至初三 |
+| `early-autumn`、`drying-grain`、`cranes` | 与节日同页又独立取景的立秋、秋分、寒露小图 |
+| `beasts-a`、`beasts-b` | 十二生肖，供两侧吉祥生肖和中间相冲图共用 |
+| `signs-a`、`signs-b` | 十二星座，每幅六个独立图案 |
+| `prayer`、`pasture` | 祈福／酬神人物和百岁图的春牛 |
 
-Use case: logo-brand. Generate a new production Android launcher icon for CalendarMods, Square 1024x1024 full-bleed icon artwork. Match the exact deep midnight navy background, dark blue-gray beveled metallic/glass material, subtle rim highlights, soft dimensional shadows, and vibrant coral-orange raised accent of the reference. Subject: a large front-facing gently rounded square calendar page, with two short metallic binding tabs at the top, a raised coral-orange header occupying the top quarter, and a clean restrained 3-by-2 arrangement of rounded square date cells on the dark slate page; one date cell coral-orange to reinforce the focus. No numerals, no text, no letters, no clock hands, no extra symbols. Maintain a bold simple recognizable silhouette at launcher sizes. Center all identifying calendar shape inside the central 64% of the canvas width and height with plenty of continuous dark background beyond it so Android adaptive circle/squircle masking never clips the calendar. Lighting from upper left, polished premium restrained 3D rendering, crisp geometry and carefully balanced proportions. No rounded outer app tile or border: dark background goes to all four square edges. Do not add busy decoration or photorealistic environment. Deliver only the icon.
+[65 幅画的生成记录](illustrations.json) 按文件主名索引。提示词由 `prefixes[prefix]` 和 `prompt` 顺序拼接，前缀为空时只使用后者。`master` 和 `webp` 分别是生成稿和随包文件的 SHA-256。记录的宽高是实际像素。单元测试核对随包文件清单和摘要，设备测试解码检查像素尺寸。
 
-Android 图标使用自适应遮罩与独立单色层；布局参考 [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)。
+[日期数字](../app/src/main/java/com/calendarmods/DateFigures.kt)、[农历和星期大字](../app/src/main/java/com/calendarmods/BlockType.kt)、[花纹与星座符号](../app/src/main/java/com/calendarmods/Ornaments.kt)、[灯笼、烟花与插图排布](../app/src/main/java/com/calendarmods/Illustrations.kt) 均使用 Android 图形路径或原生排版。春联、祈福牌和聚宝盆题字也独立排字。
 
-以下两张原创素材使用 Codex 内置 imagegen 工具生成，作为参考图的替代照片/插画，未把实物台历照片直接用作界面。其余纸张、装订环、吊绳、小猫及排版均为 Compose 绘制。
+## 字体
 
-## winter_bear.png
+所有随包字体都从 Google Fonts 的 OFL 字体中提取本版所需字符，并重命名为 Almanac 系列。字号、字宽和纵横比例随栏目调整。
 
-位置：`app/src/main/res/drawable-nodpi/winter_bear.png`
+| 文件 | 字体来源 | 用途 |
+| --- | --- | --- |
+| Sans.ttf、Heavy.ttf | [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 520、890 | 表格、英文和粗体标目 |
+| Serif.ttf | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 810 | 刊头、百岁图和部分小字 |
+| Brush.ttf | [马善政楷体](https://github.com/google/fonts/tree/main/ofl/mashanzheng) | 民俗栏目、节日、春联 |
+| Ink.ttf | [志莽行书](https://github.com/google/fonts/tree/main/ofl/zhimangxing) | 节气和风水题字 |
 
-提示词：
+应用外围使用 Material 3 的主题、排版和组件。工具图标采用 Google Material Symbols Rounded 的 24 dp Android 矢量资源，删除 XML 的默认 tint，由 Compose Icon 根据组件状态着色。启动图标为自绘的自适应矢量图标，带单色层。
 
-Use case: illustration-story. Asset type: image-only header illustration for an Android calendar app. Create a charming tactile miniature winter scene, a friendly caramel teddy bear wearing a small red Santa hat sitting in an ivory ceramic hot chocolate cup, tiny gingerbread house at right, snowy pine branches and simple red ornaments. Soft handmade felt and clay textures, powder blue backdrop, cream and warm brown, nostalgic cozy desktop calendar print. Landscape 3:2 composition, bear centered and fully visible. Full bleed illustration only; absolutely no text, no numbers, no calendar, no spiral, no border, no watermark. Save the generated image asset for use in the app.
-
-## sunset_memory.png
-
-位置：`app/src/main/res/drawable-nodpi/sunset_memory.png`
-
-提示词：
-
-Use case: photorealistic-natural. Asset type: full bleed photograph used in a photo desk calendar app. Candid close portrait of two adult friends, a man in a dark knit beanie and a woman with brown shoulder-length hair, smiling naturally together on a seaside walk at sunset. Golden rim light, muted warm analog film palette, tactile grain, ocean and rocky coastline softly out of focus. Spontaneous memory, relaxed expressions, realistic faces and hands. Square 1:1 framing, subjects composed centrally for crop to 4:3 and portrait, faces in upper central half. Photograph only, no calendar, no typography, no frame, no watermark, no brands.
-
-## 样式图标与每日文句
-
-样式入口使用用户指定的 [Material Symbols Outlined / style](https://fonts.gstatic.com/render/v1/Material+Symbols+Outlined/24dp/style.kt?var=opsz,wght,FILL,GRAD,ROND@24,400,0,0,50)，Google，Apache License 2.0；源文件为 `StyleIcon.kt`，仅修改包名及 Kotlin 属性名。许可随应用保存在 `assets/licenses/material-symbols-Apache-2.0.txt`。
-
-每日格言和二字心语各 366 条，由本项目原创整理。格言最长 14 字（含标点），不标注名人作者；它们属于日常文案，不属于历法宜忌。按连续公历日取模轮换，不在元旦重置。
-
-## 主题商店图标
-
-添加、返回、收藏、删除和排序手柄来自 Google Material Symbols Outlined（24dp，400 weight，FILL 0），Apache-2.0。对应文件为 `AddIcon.kt`、`BackIcon.kt`、`FavoriteIcon.kt`、`DeleteIcon.kt`、`DragIcon.kt`；仅调整包名和属性可见性/名称。原始下载 URL 使用 `https://fonts.gstatic.com/render/v1/Material+Symbols+Outlined/24dp/{name}.kt?var=opsz,wght,FILL,GRAD,ROND@24,400,0,0,50`，name 分别为 `add`、`arrow_back`、`favorite`、`delete`、`drag_indicator`。许可与样式图标共用。
-
-收藏实心图标 `FavoriteFilledIcon.kt` 使用上述 Material Symbols favorite 的同一外轮廓，移除镂空内轮廓。
+[第三方声明与许可](legal/third-party-notices.md)

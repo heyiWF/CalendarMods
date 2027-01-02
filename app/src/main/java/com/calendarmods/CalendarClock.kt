@@ -9,8 +9,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -31,7 +29,6 @@ internal fun millisUntilNextDate(now: ZonedDateTime): Long = Duration.between(
 ).toMillis().coerceAtLeast(1)
 
 internal data class CalendarDateEvent(val date: LocalDate, val animate: Boolean)
-internal data class CalendarDay(val data: CalendarData, val animate: Boolean)
 
 /** A resumed subscription begins with a non-animated refresh, including after a missed midnight. */
 internal fun calendarDayEvents(context: Context, clock: CalendarClock) = callbackFlow {
@@ -71,6 +68,3 @@ internal fun naturalDateBoundary(previous: ZonedDateTime?, now: ZonedDateTime): 
     previous != null && previous.zone == now.zone && previous.toLocalDate().plusDays(1) == now.toLocalDate() &&
         Duration.between(previous, now).toMillis() in 1..120_000 &&
         Duration.between(now.toLocalDate().atStartOfDay(now.zone), now).toMillis() in 0..120_000
-
-internal fun calendarDates(context: Context, clock: CalendarClock) =
-    calendarDayEvents(context, clock).map { it.date }.distinctUntilChanged()

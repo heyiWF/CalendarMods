@@ -1,14 +1,16 @@
-[中文](third-party-notices.md) | [English](third-party-notices.en.md)
+[中文](third-party-notices.md) · [English](third-party-notices.en.md)
 
-# Third-party notices and bilingual license index
+# Third-party notices
 
-Original English licenses and attribution remain unchanged in source/APK. Chinese translations are reading aids, not replacement grants. The project uses [MIT](mit.en.md); the root also provides [Chinese text](../../LICENSE.zh-CN).
+Application code retains the project [MIT license](../../LICENSE). The original almanac's editorial material, arrangement and names belong to their respective rights holders. See the [edition notes](../README.en.md) and [artwork notes](../assets.en.md) for transcription and illustration details.
 
-| Original | Chinese reference |
-| --- | --- |
-| [Project LICENSE](../../LICENSE) | [MIT](mit.en.md) |
-| [tyme4j](../../app/src/main/assets/licenses/tyme4j-LICENSE.txt) | [MIT](mit.en.md), copyright 6tail |
+The APK includes renamed font subsets under the SIL Open Font License 1.1. Original copyright statements and license texts are included in the following files.
 
-tyme4j (`cn.6tail:tyme4j`) is the offline lunar/almanac engine calculating lunar dates, terms, festivals and suitable/avoid entries. [Project](https://github.com/6tail/tyme4j).
+- [Noto Sans SC](../../app/src/main/assets/licenses/OFL-notosanssc.txt), Adobe
+- [Noto Serif SC](../../app/src/main/assets/licenses/OFL-notoserifsc.txt), Google Inc.
+- [Ma Shan Zheng](../../app/src/main/assets/licenses/OFL-mashanzheng.txt), The Ma Shan Zheng Project Authors
+- [Zhi Mang Xing](../../app/src/main/assets/licenses/OFL-zhimangxing.txt), The Zhi Mang Xing Project Authors
 
-Google Material Symbols style/store icons use [Apache-2.0](apache-2.0.en.md); the [bundled original](../../app/src/main/assets/licenses/material-symbols-Apache-2.0.txt) is retained. Asset notes describe format/package/property changes.
+[Google Material Symbols](https://github.com/google/material-design-icons) are distributed under the [Apache License 2.0](../../app/src/main/assets/licenses/Apache-2.0.txt). The vector filenames and tint attributes have been modified.
+
+[Tyme-Enhanced](https://github.com/heyiWF/tyme4ts-enhanced) was used for offline cross-checks. The app reads its own edition data at runtime.

@@ -34,7 +34,7 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
 
       - name: Test, lint and build installable debug APK
-        run: ./gradlew --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 
       - name: Prepare APK and checksum
         run: |

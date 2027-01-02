@@ -24,4 +24,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The project uses the copyright above. tyme4j retains `Copyright (c) 6tail`; branches using Tabler retain `Copyright (c) 2020-2026 Paweł Kuna`. Original notices remain in app assets. The Chinese translation is informational.
+See the [original project license](../../LICENSE) and [third-party notices](third-party-notices.en.md). The Chinese translation is informational.
